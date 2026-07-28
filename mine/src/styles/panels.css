@@ -1,0 +1,93 @@
+.ana-panel{position:fixed;top:120px;right:180px;width:272px;background:#0a1928;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px #000c;z-index:200;display:none;flex-direction:column;overflow:hidden;user-select:none}
+.ana-panel.open{display:flex}
+.ana-panel-head{background:#0f2035;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);cursor:move}
+.ana-panel-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#7ab8f0}
+.ana-save{background:#c0392b;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;width:50%;padding:5px 0;text-align:center;transition:background .15s}
+.ana-save:hover{background:#e74c3c}
+.ana-team-row{padding:7px 12px 5px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ana-team-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.ana-feature-row{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.ana-feature-row:last-child{border-bottom:none}
+.ana-feat-label{font-size:11px;color:var(--text);flex:1}
+.ana-feat-sub{font-size:9.5px;color:var(--muted);display:block;margin-top:1px}
+.ana-select{background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:3px;padding:3px 7px;font-size:11px;cursor:pointer;min-width:80px}
+.ana-select:focus{outline:none;border-color:var(--accent)}
+
+/* ── AI Tactics Assistant ── */
+.ai-panel{position:fixed;top:120px;right:180px;width:300px;background:#0a1928;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px #000c;z-index:200;display:none;flex-direction:column;overflow:hidden;user-select:none}
+.ai-panel.open{display:flex}
+.ai-panel-head{background:#0f2035;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);cursor:move}
+.ai-panel-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#7ab8f0}
+.ai-close{background:#c0392b;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;padding:4px 10px;text-align:center;transition:background .15s}
+.ai-close:hover{background:#e74c3c}
+.ai-body{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.ai-row{display:flex;align-items:center;gap:8px}
+.ai-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.ai-hint{font-size:9.5px;color:var(--muted);line-height:1.4}
+#ai-question{width:100%;min-height:60px;resize:vertical;background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:5px;padding:7px 8px;font-size:11.5px;font-family:inherit}
+#ai-question:focus{outline:none;border-color:var(--accent)}
+.ai-ask-btn{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:8px 0;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s}
+.ai-ask-btn:hover{background:#4a9ff4}
+.ai-ask-btn:disabled{opacity:.5;cursor:default}
+.ai-status{font-size:10.5px;color:#7ab8f0;min-height:14px}
+.ai-status.error{color:#e74c3c}
+.ai-examples{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+.ai-example{font-size:10px;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid transparent;border-radius:4px;padding:5px 7px;cursor:pointer;text-align:left}
+.ai-example:hover{background:rgba(42,127,212,.15);border-color:var(--border);color:var(--text)}
+
+/* ── Tactical Geometry Engine ── */
+.tge-panel{width:420px;max-height:80vh;overflow-y:auto}
+.tge-section-label{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:9px 12px 4px}
+.tge-lane-list{display:flex;flex-direction:column;gap:6px;padding:0 12px 6px}
+.tge-empty{font-size:10.5px;color:var(--muted);padding:4px 12px}
+.tge-lane-row{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.tge-lane-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tge-lane-players{font-size:11px;font-weight:700;color:var(--text)}
+.tge-role{font-size:9px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.tge-recommendation{font-size:10.5px;color:var(--text);line-height:1.4}
+.tge-risk{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:2px 6px;border-radius:3px;flex-shrink:0}
+.tge-risk-low{background:rgba(46,204,113,.18);color:#3ee08a}
+.tge-risk-medium{background:rgba(241,196,15,.18);color:#f1c40f}
+.tge-risk-high{background:rgba(231,76,60,.18);color:#e74c3c}
+.tge-status{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:2px 6px;border-radius:3px;flex-shrink:0;background:rgba(255,255,255,.06);color:var(--muted)}
+.tge-status-dangerous{background:rgba(231,76,60,.18);color:#e74c3c}
+.tge-status-useful{background:rgba(52,152,219,.18);color:#5aa9e6}
+.tge-status-usable{background:rgba(46,204,113,.18);color:#3ee08a}
+.tge-status-free{background:rgba(241,196,15,.18);color:#f1c40f}
+.tge-status-marked{background:rgba(255,255,255,.06);color:var(--muted)}
+.tge-lane-bar-track{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.tge-lane-bar-fill{height:100%;background:var(--accent);border-radius:2px}
+.tge-lane-meta{display:flex;flex-wrap:wrap;gap:8px;font-size:9.5px;color:var(--muted)}
+.tge-upcoming{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 12px}
+.tge-upcoming-chip{font-size:9px;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:3px 8px}
+
+.tge-subtabs{display:flex;gap:4px;padding:0 12px 8px;flex-wrap:wrap}
+.tge-subtab{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);color:var(--muted);font-size:9.5px;font-weight:700;border-radius:10px;padding:4px 9px;cursor:pointer}
+.tge-subtab.active{background:rgba(42,127,212,.2);border-color:var(--accent);color:var(--text)}
+
+.tge-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding:0 12px 8px}
+.tge-stat-cell{display:flex;justify-content:space-between;gap:6px;background:rgba(255,255,255,.03);border-radius:4px;padding:4px 7px;font-size:9.5px}
+.tge-stat-label{color:var(--muted)}
+.tge-stat-value{color:var(--text);font-weight:700}
+
+.tge-rating{margin:0 12px 8px;font-size:26px;font-weight:800;color:var(--accent);display:flex;align-items:baseline;gap:8px}
+.tge-rating span{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+
+.tge-group-tabs{display:flex;gap:3px;padding:8px 12px 6px;border-top:1px solid rgba(255,255,255,.06);overflow-x:auto;scrollbar-width:thin}
+.tge-group-tabs::-webkit-scrollbar{height:3px}
+.tge-group-tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:4px 7px 6px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.tge-group-tab:hover{color:var(--text)}
+.tge-group-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tge-engine-chips-row{display:flex;flex-wrap:wrap;gap:5px;padding:2px 12px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.tge-engine-chip{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:var(--muted);font-size:9.5px;font-weight:700;border-radius:10px;padding:4px 9px;cursor:pointer}
+.tge-engine-chip.active{background:rgba(42,127,212,.22);border-color:var(--accent);color:var(--text)}
+
+.tge-detail-pane{padding-top:4px}
+
+.tge-save-btn{margin:0 12px 8px;background:var(--accent);color:#fff;border:none;border-radius:5px;padding:6px 0;font-size:11px;font-weight:700;cursor:pointer}
+.tge-save-btn:hover{background:#4a9ff4}
+.tge-note-input{width:100%;background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:4px;padding:4px 6px;font-size:10px;font-family:inherit}
+.tge-note-input:focus{outline:none;border-color:var(--accent)}
+.tge-memory-actions{display:flex;gap:6px}
+.tge-memory-actions button{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:var(--text);border-radius:4px;padding:4px 0;font-size:10px;font-weight:700;cursor:pointer}
+.tge-memory-actions button:hover{background:rgba(255,255,255,.1)}

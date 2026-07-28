@@ -1,0 +1,5 @@
+1.)
+- being able to set the players in both teams in any particular correct soccer formation which would be spread across both halves
+- draggable players
+
+Prompt :

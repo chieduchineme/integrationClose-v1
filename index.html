@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arsenal vs Chelsea — Tactical Board</title>
+<style>
+:root{--bg:#0d1b2a;--panel:#0f2035;--border:#1a3050;--text:#ccddf0;--muted:#4a6080;--accent:#2a7fd4;--gold:#f0c030}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Arial,sans-serif;font-size:13px;display:flex;flex-direction:column}
+
+.scoreboard{background:var(--panel);border-bottom:2px solid var(--border);padding:10px 16px 8px;text-align:center;flex-shrink:0}
+.league-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.sb-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.sb-team{flex:1;max-width:280px}
+.sb-home{text-align:right}.sb-away{text-align:left}
+.team-name{font-size:20px;font-weight:800;letter-spacing:.5px;margin-bottom:5px}
+.sb-home .team-name{color:#ef5555}.sb-away .team-name{color:#5599ee}
+.sb-sep{min-width:60px;text-align:center;font-size:20px;color:var(--muted);font-weight:300;flex-shrink:0}
+.form-select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;width:120px;appearance:none;-webkit-appearance:none;text-align:center}
+.form-select:focus{outline:none;border-color:var(--accent)}
+.sb-home .form-select{float:right}.sb-away .form-select{float:left}
+.hint-line{color:var(--muted);font-size:10px;margin-top:6px;letter-spacing:.3px}
+
+.main-layout{display:flex;flex:1;overflow:hidden;min-height:0}
+.squad-panel{width:150px;min-width:120px;overflow-y:auto;background:var(--panel);flex-shrink:0;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.squad-panel::-webkit-scrollbar{width:4px}
+.squad-panel::-webkit-scrollbar-thumb{background:var(--border)}
+.squad-away{border-left:1px solid var(--border)}.squad-home{border-right:1px solid var(--border)}
+.squad-header{padding:6px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:center;position:sticky;top:0;z-index:1}
+.squad-section{padding:2px 0}
+.squad-player{display:flex;align-items:center;gap:3px;padding:3px 7px;font-size:11px;user-select:none}
+.squad-player:hover{background:rgba(255,255,255,.07)}
+.bench{color:var(--muted)}
+.p-pos{color:var(--muted);font-size:9px;width:22px;flex-shrink:0}
+.p-num{width:18px;text-align:right;flex-shrink:0;font-weight:600;font-size:11px}
+.p-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.squad-div{text-align:center;padding:3px 6px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:3px 0}
+
+.field-section{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:6px;gap:4px;min-width:0}
+
+.top-toolbar{display:flex;align-items:center;gap:7px;flex-shrink:0;padding:0 2px}
+.ctrl-btn{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;transition:background .15s}
+.ctrl-btn:hover{background:#4a9ff4}
+.ctrl-btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+.ctrl-btn.secondary:hover{background:rgba(255,255,255,.08)}
+.ctrl-spacer{flex:1}
+.pos-label{font-size:10px;color:var(--muted)}
+.ana-btn{background:#1a3050;color:#7ab8f0;border:1px solid var(--border);border-radius:4px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;flex-shrink:0}
+.ana-btn:hover,.ana-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+#fc{width:100%;display:block;border-radius:6px;flex:1;min-height:0;cursor:default}
+#fc.dragging{cursor:grabbing}
+
+.ana-panel{position:fixed;top:120px;right:180px;width:272px;background:#0a1928;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px #000c;z-index:200;display:none;flex-direction:column;overflow:hidden;user-select:none}
+.ana-panel.open{display:flex}
+.ana-panel-head{background:#0f2035;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);cursor:move}
+.ana-panel-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#7ab8f0}
+.ana-save{background:#c0392b;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;width:50%;padding:5px 0;text-align:center;transition:background .15s}
+.ana-save:hover{background:#e74c3c}
+.ana-team-row{padding:7px 12px 5px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ana-team-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.ana-feature-row{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.ana-feature-row:last-child{border-bottom:none}
+.ana-feat-label{font-size:11px;color:var(--text);flex:1}
+.ana-feat-sub{font-size:9.5px;color:var(--muted);display:block;margin-top:1px}
+.ana-select{background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:3px;padding:3px 7px;font-size:11px;cursor:pointer;min-width:80px}
+.ana-select:focus{outline:none;border-color:var(--accent)}
+
+.toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%) translateY(14px);background:#071420;border:1px solid var(--accent);border-radius:7px;padding:10px 20px;font-size:11px;color:var(--text);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;z-index:300;min-width:220px;text-align:center;box-shadow:0 4px 20px #000a}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-title{font-weight:700;color:#7ab8f0;margin-bottom:2px}
+.toast-body{color:var(--muted)}
+
+@media(max-width:640px){.squad-panel{display:none}.field-section{padding:4px}}
+</style>
+</head>
+<body>
+
+<header class="scoreboard">
+  <div class="league-label">Tactical Board — Formation Editor</div>
+  <div class="sb-row">
+    <div class="sb-team sb-home">
+      <div class="team-name">Arsenal</div>
+      <select id="form-home" class="form-select"></select>
+    </div>
+    <div class="sb-sep">vs</div>
+    <div class="sb-team sb-away">
+      <div class="team-name">Chelsea</div>
+      <select id="form-away" class="form-select"></select>
+    </div>
+  </div>
+  <div class="hint-line">Select formations · Drag players to reposition · Drag the analysis panel to move it</div>
+</header>
+
+<div class="main-layout">
+  <aside class="squad-panel squad-home" id="squad-home"></aside>
+  <section class="field-section">
+    <div class="top-toolbar">
+      <button class="ctrl-btn" id="reset-home">↺ Arsenal</button>
+      <button class="ctrl-btn" id="reset-away">↺ Chelsea</button>
+      <button class="ctrl-btn secondary" id="reset-both">↺ Both</button>
+      <div class="ctrl-spacer"></div>
+      <span class="pos-label" id="pos-label"></span>
+      <button class="ana-btn" id="ana-toggle-btn">📊 Positional Analysis</button>
+    </div>
+    <canvas id="fc"></canvas>
+  </section>
+  <aside class="squad-panel squad-away" id="squad-away"></aside>
+</div>
+
+<div class="ana-panel" id="ana-panel">
+  <div class="ana-panel-head" id="ana-panel-head">
+    <span class="ana-panel-title">📊 Positional Analysis</span>
+    <button class="ana-save" id="ana-close">Save</button>
+  </div>
+  <div class="ana-team-row">
+    <span class="ana-team-label">Attacking team</span>
+    <select class="ana-select" id="ana-atk-team" style="flex:1">
+      <option value="0">Arsenal</option>
+      <option value="1">Chelsea</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Passing Triangles</span><span class="ana-feat-sub">3-man combos beating the defensive shape</span></div>
+    <select class="ana-select" id="ana-triangles">
+      <option value="off">Off</option>
+      <option value="top3">Top 3</option>
+      <option value="top5">Top 5</option>
+      <option value="all">All valid</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Passing Lanes</span><span class="ana-feat-sub">Open channels through the opposition</span></div>
+    <select class="ana-select" id="ana-lanes">
+      <option value="off">Off</option>
+      <option value="fwd">Forward only</option>
+      <option value="all">All angles</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Attacking Overload</span><span class="ana-feat-sub">Attackers outnumbering defenders locally</span></div>
+    <select class="ana-select" id="ana-overload">
+      <option value="off">Off</option>
+      <option value="on">Show area</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Auto Overload Alert</span><span class="ana-feat-sub">Toast whenever an overload exists</span></div>
+    <select class="ana-select" id="ana-toast">
+      <option value="off">Off</option>
+      <option value="on">Enabled</option>
+    </select>
+  </div>
+</div>
+
+<div class="toast" id="ana-toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-body" id="toast-body"></div>
+</div>
+
+<script>
+// ===================== TEAM DATA =====================
+const T = [
+  {
+    name:'Arsenal', bg:'#CC0000', fg:'#FFFFFF', formation:'4-3-3',
+    pl:[
+      {n:'Raya',      num:1,  pos:'GK'},
+      {n:'White',     num:2,  pos:'RB'},
+      {n:'Saliba',    num:12, pos:'CB'},
+      {n:'Gabriel',   num:6,  pos:'CB'},
+      {n:'Zinchenko', num:35, pos:'LB'},
+      {n:'Rice',      num:41, pos:'DM'},
+      {n:'Ødegaard',  num:8,  pos:'CM'},
+      {n:'Havertz',   num:29, pos:'CM'},
+      {n:'Saka',      num:7,  pos:'RW'},
+      {n:'Jesus',     num:9,  pos:'ST'},
+      {n:'Trossard',  num:19, pos:'LW'},
+    ],
+    subs:[
+      {n:'Ramsdale',num:22,pos:'GK'},{n:'Tomiyasu',num:18,pos:'RB'},
+      {n:'Kiwior',num:15,pos:'CB'},{n:'Jorginho',num:20,pos:'CM'},
+      {n:'Vieira',num:21,pos:'CM'},{n:'Martinelli',num:11,pos:'LW'},
+      {n:'Nketiah',num:14,pos:'ST'},
+    ]
+  },
+  {
+    name:'Chelsea', bg:'#034694', fg:'#FFFFFF', formation:'4-3-3',
+    pl:[
+      {n:'Sánchez',   num:1,  pos:'GK'},
+      {n:'Gusto',     num:27, pos:'RB'},
+      {n:'Disasi',    num:2,  pos:'CB'},
+      {n:'Colwill',   num:26, pos:'CB'},
+      {n:'Chilwell',  num:21, pos:'LB'},
+      {n:'Caicedo',   num:25, pos:'DM'},
+      {n:'Fernández', num:8,  pos:'CM'},
+      {n:'Gallagher', num:23, pos:'CM'},
+      {n:'Sterling',  num:17, pos:'RW'},
+      {n:'Jackson',   num:15, pos:'ST'},
+      {n:'Palmer',    num:20, pos:'LW'},
+    ],
+    subs:[
+      {n:'Petrovic',num:29,pos:'GK'},{n:'James',num:24,pos:'RB'},
+      {n:'Badiashile',num:4,pos:'CB'},{n:'Cucurella',num:32,pos:'LB'},
+      {n:'Ugochukwu',num:16,pos:'CM'},{n:'Mudryk',num:10,pos:'LW'},
+      {n:'Broja',num:9,pos:'ST'},
+    ]
+  }
+];
+
+const FM = {
+  '4-4-2': [
+    [0.06,0.50],[0.28,0.15],[0.26,0.38],[0.26,0.62],[0.28,0.85],
+    [0.62,0.14],[0.58,0.37],[0.58,0.63],[0.62,0.86],[0.87,0.37],[0.87,0.63],
+  ],
+  '4-3-3': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.60,0.24],[0.57,0.50],[0.60,0.76],[0.87,0.14],[0.90,0.50],[0.87,0.86],
+  ],
+  '4-2-3-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.47,0.35],[0.47,0.65],[0.68,0.16],[0.70,0.50],[0.68,0.84],[0.89,0.50],
+  ],
+  '4-1-4-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.45,0.50],[0.66,0.12],[0.63,0.35],[0.63,0.65],[0.66,0.88],[0.89,0.50],
+  ],
+  '4-3-2-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.50,0.24],[0.48,0.50],[0.50,0.76],[0.72,0.32],[0.72,0.68],[0.89,0.50],
+  ],
+  '4-4-1-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.60,0.12],[0.57,0.36],[0.57,0.64],[0.60,0.88],[0.75,0.50],[0.89,0.50],
+  ],
+  '4-5-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.62,0.10],[0.58,0.30],[0.56,0.50],[0.58,0.70],[0.62,0.90],[0.88,0.50],
+  ],
+  '3-5-2': [
+    [0.06,0.50],[0.26,0.24],[0.24,0.50],[0.26,0.76],
+    [0.55,0.08],[0.53,0.30],[0.50,0.50],[0.53,0.70],[0.55,0.92],[0.86,0.37],[0.86,0.63],
+  ],
+  '3-4-3': [
+    [0.06,0.50],[0.26,0.24],[0.24,0.50],[0.26,0.76],
+    [0.53,0.09],[0.57,0.35],[0.57,0.65],[0.53,0.91],[0.87,0.16],[0.90,0.50],[0.87,0.84],
+  ],
+  '3-4-1-2': [
+    [0.06,0.50],[0.26,0.24],[0.24,0.50],[0.26,0.76],
+    [0.52,0.10],[0.55,0.35],[0.55,0.65],[0.52,0.90],[0.73,0.50],[0.88,0.35],[0.88,0.65],
+  ],
+  '5-3-2': [
+    [0.06,0.50],[0.30,0.08],[0.24,0.26],[0.22,0.50],[0.24,0.74],[0.30,0.92],
+    [0.58,0.25],[0.55,0.50],[0.58,0.75],[0.86,0.37],[0.86,0.63],
+  ],
+  '5-4-1': [
+    [0.06,0.50],[0.30,0.08],[0.24,0.26],[0.22,0.50],[0.24,0.74],[0.30,0.92],
+    [0.60,0.14],[0.57,0.37],[0.57,0.63],[0.60,0.86],[0.88,0.50],
+  ],
+};
+const FORMATION_NAMES = Object.keys(FM);
+
+// ===================== CANVAS =====================
+const cv = document.getElementById('fc');
+const ctx = cv.getContext('2d');
+const FW=840, FH=540, PAD=28;
+const PW=FW-2*PAD, PH=FH-2*PAD;
+const ASPECT=PW/PH; // ~1.556
+
+function fx(n){return PAD+n*PW;}
+function fy(n){return PAD+n*PH;}
+
+// ===================== STATE =====================
+let px=[[],[]];
+let ball={x:0.50,y:0.50};
+let drag=null;
+
+function halfToNorm(team,[hx,hy]){
+  function m0(h){
+    if(h<0.12) return 0.02+(h/0.12)*0.04;
+    if(h<0.42) return 0.09+((h-0.12)/0.30)*0.10;
+    if(h<0.80) return 0.37+((h-0.42)/0.38)*0.12;
+    return 0.69+((h-0.80)/0.20)*0.10;
+  }
+  function m1(h){
+    if(h<0.12) return 0.98-(h/0.12)*0.04;
+    if(h<0.42) return 0.91-((h-0.12)/0.30)*0.10;
+    if(h<0.80) return 0.63-((h-0.42)/0.38)*0.12;
+    return 0.31-((h-0.80)/0.20)*0.09;
+  }
+  return{x:team===0?m0(hx):m1(hx),y:hy};
+}
+
+function applyFormation(team){
+  const pts=FM[T[team].formation]||FM['4-3-3'];
+  px[team]=pts.map(pt=>halfToNorm(team,pt));
+}
+function resetBoth(){applyFormation(0);applyFormation(1);ball={x:0.50,y:0.50};}
+
+// ===================== PITCH =====================
+function drawPitch(){
+  ctx.fillStyle='#0d2a10'; ctx.fillRect(0,0,FW,FH);
+  for(let i=0;i<10;i++){
+    ctx.fillStyle=i%2===0?'#1a5e25':'#1e6b2b';
+    ctx.fillRect(PAD+i*PW/10,PAD,PW/10,PH);
+  }
+  ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1.5;
+  ctx.strokeRect(PAD,PAD,PW,PH);
+  ctx.beginPath();ctx.moveTo(FW/2,PAD);ctx.lineTo(FW/2,PAD+PH);ctx.stroke();
+  const cR=PH*.115;
+  ctx.beginPath();ctx.arc(FW/2,FH/2,cR,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.8)';
+  ctx.beginPath();ctx.arc(FW/2,FH/2,3,0,Math.PI*2);ctx.fill();
+  const pbW=PW*.155,pbH=PH*.54,pbY=(FH-pbH)/2;
+  ctx.strokeRect(PAD,pbY,pbW,pbH); ctx.strokeRect(PAD+PW-pbW,pbY,pbW,pbH);
+  const gbW=PW*.055,gbH=PH*.28,gbY=(FH-gbH)/2;
+  ctx.strokeRect(PAD,gbY,gbW,gbH); ctx.strokeRect(PAD+PW-gbW,gbY,gbW,gbH);
+  const gH=PH*.16,gW=11,gY=(FH-gH)/2;
+  ctx.fillStyle='rgba(255,255,255,.18)';
+  ctx.fillRect(PAD-gW,gY,gW,gH); ctx.fillRect(PAD+PW,gY,gW,gH);
+  ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=1;
+  ctx.strokeRect(PAD-gW,gY,gW,gH); ctx.strokeRect(PAD+PW,gY,gW,gH);
+  ctx.fillStyle='rgba(255,255,255,.8)';
+  [[PAD+PW*.11,FH/2],[PAD+PW*.89,FH/2]].forEach(([x,y])=>{
+    ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
+  });
+  ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(PAD+PW*.11,FH/2,cR*.62,-.85,.85);ctx.stroke();
+  ctx.beginPath();ctx.arc(PAD+PW*.89,FH/2,cR*.62,Math.PI-.85,Math.PI+.85);ctx.stroke();
+  const cr=10;
+  [[PAD,PAD,0,Math.PI/2],[PAD+PW,PAD,Math.PI/2,Math.PI],
+   [PAD,PAD+PH,-Math.PI/2,0],[PAD+PW,PAD+PH,Math.PI,-Math.PI/2]]
+  .forEach(([x,y,a1,a2])=>{ctx.beginPath();ctx.arc(x,y,cr,a1,a2);ctx.stroke();});
+  ctx.fillStyle='rgba(255,255,255,.14)';
+  ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText('Arsenal',FW*.25,PAD+5);
+  ctx.fillText('Chelsea',FW*.75,PAD+5);
+}
+
+function drawPlayers(){
+  const R=11;
+  for(let t=0;t<2;t++){
+    const team=T[t];
+    for(let p=0;p<11;p++){
+      const pl=px[t][p]; if(!pl) continue;
+      const pd=team.pl[p];
+      const pcx=fx(pl.x),pcy=fy(pl.y);
+      const isGK=pd.pos==='GK';
+      const bg=isGK?'#f7e300':team.bg;
+      const fg=isGK?'#000':team.fg;
+      const bord=isGK?'#a09000':(t===0?'#800000':'#012050');
+      const isDragged=drag&&drag.type==='player'&&drag.team===t&&drag.pi===p;
+      ctx.fillStyle='rgba(0,0,0,.35)';
+      ctx.beginPath();ctx.ellipse(pcx+2,pcy+3,R+1,R*.45,0,0,Math.PI*2);ctx.fill();
+      if(isDragged){ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.arc(pcx,pcy,R+6,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle=bord; ctx.beginPath();ctx.arc(pcx,pcy,R+2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=bg;   ctx.beginPath();ctx.arc(pcx,pcy,R,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=fg; ctx.font=`bold ${pd.num>9?9:11}px Arial`;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pd.num,pcx,pcy);
+      ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='7.5px Arial';
+      ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(pd.n,pcx,pcy+R+2);
+      ctx.fillStyle=isGK?'#a09000':'rgba(255,255,255,.35)';
+      ctx.font='6.5px Arial';ctx.textBaseline='bottom';ctx.fillText(pd.pos,pcx,pcy-R-1);
+    }
+  }
+  const bx=fx(ball.x),by=fy(ball.y);
+  if(drag&&drag.type==='ball'){ctx.fillStyle='rgba(255,255,255,.15)';ctx.beginPath();ctx.arc(bx,by,12,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(bx+2,by+4,7,3.5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#FFFFFF';ctx.beginPath();ctx.arc(bx,by,6,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.stroke();
+  ctx.strokeStyle='#aaa';ctx.lineWidth=.7;
+  ctx.beginPath();ctx.moveTo(bx-3,by-4);ctx.lineTo(bx+3,by+4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bx+3,by-4);ctx.lineTo(bx-3,by+4);ctx.stroke();
+}
+
+function render(){
+  const w=cv.clientWidth||840;
+  const h=Math.round(w*FH/FW);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  ctx.save(); ctx.scale(w/FW,h/FH);
+  drawPitch();
+  drawAnalysisOverlay();
+  drawPlayers();
+  ctx.restore();
+}
+
+// ===================== DRAG =====================
+function clientToLogical(e){
+  const rect=cv.getBoundingClientRect();
+  const cx2=e.touches?e.touches[0].clientX:e.clientX;
+  const cy2=e.touches?e.touches[0].clientY:e.clientY;
+  return{lx:(cx2-rect.left)*(FW/rect.width),ly:(cy2-rect.top)*(FH/rect.height)};
+}
+function hitTest(lx,ly){
+  for(let t=0;t<2;t++) for(let p=0;p<11;p++){
+    const pl=px[t][p]; if(!pl) continue;
+    if(Math.hypot(lx-fx(pl.x),ly-fy(pl.y))<=16) return{type:'player',team:t,pi:p};
+  }
+  if(Math.hypot(lx-fx(ball.x),ly-fy(ball.y))<=10) return{type:'ball'};
+  return null;
+}
+function normFromLogical(lx,ly){
+  return{x:Math.max(0,Math.min(1,(lx-PAD)/PW)),y:Math.max(0,Math.min(1,(ly-PAD)/PH))};
+}
+function pointerDown(e){
+  e.preventDefault();
+  const{lx,ly}=clientToLogical(e);
+  const hit=hitTest(lx,ly); if(!hit) return;
+  drag=hit; cv.classList.add('dragging');
+}
+function pointerMove(e){
+  if(!drag) return; e.preventDefault();
+  const{lx,ly}=clientToLogical(e);
+  const pos=normFromLogical(lx,ly);
+  if(drag.type==='player') px[drag.team][drag.pi]=pos; else ball=pos;
+  const pl=drag.type==='player'?T[drag.team].pl[drag.pi]:null;
+  document.getElementById('pos-label').textContent=pl
+    ?`${pl.pos} · ${pl.n} (${(pos.x*100).toFixed(0)}%, ${(pos.y*100).toFixed(0)}%)`
+    :`Ball (${(ball.x*100).toFixed(0)}%, ${(ball.y*100).toFixed(0)}%)`;
+  render();
+}
+function pointerUp(){
+  if(!drag) return; drag=null; cv.classList.remove('dragging');
+  document.getElementById('pos-label').textContent=''; render();
+}
+cv.addEventListener('mousedown',pointerDown);
+document.addEventListener('mousemove',pointerMove);
+document.addEventListener('mouseup',pointerUp);
+cv.addEventListener('touchstart',pointerDown,{passive:false});
+document.addEventListener('touchmove',pointerMove,{passive:false});
+document.addEventListener('touchend',pointerUp);
+cv.addEventListener('mousemove',e=>{
+  if(drag) return;
+  const{lx,ly}=clientToLogical(e);
+  cv.style.cursor=hitTest(lx,ly)?'grab':'default';
+});
+
+// ===================== UI =====================
+function buildFormationSelects(){
+  [0,1].forEach(t=>{
+    const sel=document.getElementById(t===0?'form-home':'form-away');
+    sel.innerHTML=FORMATION_NAMES.map(f=>`<option value="${f}"${T[t].formation===f?' selected':''}>${f}</option>`).join('');
+    sel.addEventListener('change',()=>{T[t].formation=sel.value;applyFormation(t);render();});
+  });
+}
+function buildSquad(team,panelId){
+  const p=document.getElementById(panelId);
+  p.innerHTML=`<div class="squad-header" style="background:${team.bg};color:${team.fg}">${team.name}</div>`
+    +`<div class="squad-section">${team.pl.map(pl=>`<div class="squad-player"><span class="p-pos">${pl.pos}</span><span class="p-num">${pl.num}</span><span class="p-name">${pl.n}</span></div>`).join('')}</div>`
+    +`<div class="squad-div">Substitutes</div>`
+    +`<div class="squad-section">${team.subs.map(pl=>`<div class="squad-player bench"><span class="p-pos">${pl.pos}</span><span class="p-num">${pl.num}</span><span class="p-name">${pl.n}</span></div>`).join('')}</div>`;
+}
+document.getElementById('reset-home').addEventListener('click',()=>{applyFormation(0);render();});
+document.getElementById('reset-away').addEventListener('click',()=>{applyFormation(1);render();});
+document.getElementById('reset-both').addEventListener('click',()=>{resetBoth();render();});
+
+// ===================== POSITIONAL ANALYSIS =====================
+const ANA={open:false,atkTeam:0,triangles:'off',lanes:'off',overload:'off',toast:'off'};
+
+function pitchDist(a,b){return Math.hypot(b.x-a.x,(b.y-a.y)/ASPECT);}
+
+function ptSegDist(px2,py2,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+  if(len2===0) return Math.hypot(px2-ax,py2-ay);
+  const t=Math.max(0,Math.min(1,((px2-ax)*dx+(py2-ay)*dy)/len2));
+  return Math.hypot(px2-(ax+t*dx),py2-(ay+t*dy));
+}
+
+function isLaneClear(team,i,j,thr){
+  thr=thr||0.042; const opp=1-team,a=px[team][i],b=px[team][j];
+  for(let d=0;d<11;d++){
+    const od=px[opp][d];
+    if(ptSegDist(od.x,od.y/ASPECT,a.x,a.y/ASPECT,b.x,b.y/ASPECT)<thr) return false;
+  }
+  return true;
+}
+
+// ── Convex hull — gift wrapping ────────────────────────────────
+function convexHull(pts){
+  const n=pts.length;
+  if(n<2) return pts.slice();
+  if(n===2) return pts.slice();
+  const ap=pts.map(p=>({...p,ax:p.x,ay:p.y/ASPECT}));
+  let l=0;
+  for(let i=1;i<n;i++)
+    if(ap[i].ax<ap[l].ax||(ap[i].ax===ap[l].ax&&ap[i].ay<ap[l].ay)) l=i;
+  const hull=[];let p=l,iters=0;
+  do{
+    hull.push(pts[p]);
+    let q=(p+1)%n;
+    for(let i=0;i<n;i++){
+      const cross=(ap[q].ax-ap[p].ax)*(ap[i].ay-ap[p].ay)
+                 -(ap[q].ay-ap[p].ay)*(ap[i].ax-ap[p].ax);
+      if(cross<0) q=i;
+    }
+    p=q; iters++;
+  }while(p!==l&&iters<=n+2);
+  return hull;
+}
+
+// ── Point in polygon — ray casting ────────────────────────────
+function pointInPoly(pt,poly){
+  let inside=false;
+  const n=poly.length;
+  for(let i=0,j=n-1;i<n;j=i++){
+    const xi=poly[i].x,yi=poly[i].y,xj=poly[j].x,yj=poly[j].y;
+    if((yi>pt.y)!==(yj>pt.y)&&pt.x<(xj-xi)*(pt.y-yi)/(yj-yi)+xi)
+      inside=!inside;
+  }
+  return inside;
+}
+
+// ── Overload area — dynamic local region detection ─────────────
+
+// Attacking penalty box: excluded from overload detection
+// (large box ~16.5m from goal, ~40m wide, normalised on [0,1])
+function inAttackingBox(atkTeam,pt){
+  if(atkTeam===0) return pt.x>0.843&&pt.y>0.204&&pt.y<0.796;
+  else            return pt.x<0.157&&pt.y>0.204&&pt.y<0.796;
+}
+
+// Eligible attackers: skip GK, allow at most 1 CB, skip if inside own attacking box
+function eligibleAttackers(atkTeam){
+  const result=[];
+  let cbCount=0;
+  for(let p=1;p<11;p++){
+    const pos=T[atkTeam].pl[p].pos;
+    if(pos==='GK') continue;
+    if(pos==='CB'||pos==='SW'){
+      cbCount++;
+      if(cbCount>1) continue;
+    }
+    if(inAttackingBox(atkTeam,px[atkTeam][p])) continue;
+    result.push(p);
+  }
+  return result;
+}
+
+// Max radius within which players are considered a local cluster
+const CLUSTER_RADIUS=0.24;
+
+// Find the best overload: cluster of ≥2 attackers that outnumber defenders
+// in the same local region, defined by the cluster's bounding radius.
+//
+// Defender inclusion rule: a defender is counted only if their distance to the
+// cluster centroid is ≤ the distance of the farthest attacker from that centroid.
+// This means defenders must be at least as close to the cluster as the attackers
+// themselves — no defender farther away than the cluster's own reach is counted.
+//
+// Requirements: ≥1 defender present, attackers > defenders (strict surplus).
+function detectOverloadArea(atkTeam){
+  const defTeam=1-atkTeam;
+  const cands=eligibleAttackers(atkTeam);
+  if(cands.length<2) return null;
+
+  let best=null;
+
+  for(const seed of cands){
+    const center=px[atkTeam][seed];
+
+    // Cluster: all eligible attackers within CLUSTER_RADIUS of this seed
+    const cluster=cands.filter(p=>pitchDist(center,px[atkTeam][p])<=CLUSTER_RADIUS);
+    if(cluster.length<2) continue;
+
+    // Centroid of the cluster
+    const cx=cluster.reduce((s,p)=>s+px[atkTeam][p].x,0)/cluster.length;
+    const cy=cluster.reduce((s,p)=>s+px[atkTeam][p].y,0)/cluster.length;
+    const centroid={x:cx,y:cy};
+
+    // Bounding radius = distance from centroid to the farthest attacker in cluster
+    const atkRadius=Math.max(...cluster.map(p=>pitchDist(centroid,px[atkTeam][p])));
+
+    // A defender is in the overload zone only if they are closer to the centroid
+    // than the farthest attacker — i.e., inside the cluster's bounding circle
+    const defIn=[];
+    for(let d=1;d<11;d++){
+      if(pitchDist(centroid,px[defTeam][d])<=atkRadius) defIn.push(d);
+    }
+
+    if(defIn.length<1) continue;
+    const surplus=cluster.length-defIn.length;
+    if(surplus<=0) continue;
+
+    // Build convex hull for visualization
+    const hullPts=cluster.map(p=>({x:px[atkTeam][p].x,y:px[atkTeam][p].y,pi:p}));
+    const hull=hullPts.length>=3?convexHull(hullPts):hullPts;
+
+    // Score: surplus first, then count, then forward position
+    const fwdScore=atkTeam===0?cx:1-cx;
+    const score=surplus*100+cluster.length*10+fwdScore*5;
+
+    if(!best||score>best.score)
+      best={hull,atkIn:cluster,defIn,surplus,score,centroid,atkRadius};
+  }
+
+  return best;
+}
+
+// ── Draw the overload area on the pitch ────────────────────────
+function drawOverloadArea(atkTeam,overload){
+  if(!overload) return;
+  const{hull,atkIn,defIn}=overload;
+
+  ctx.save();
+
+  if(hull.length>=3){
+    // Filled glowing polygon
+    ctx.beginPath();
+    ctx.moveTo(fx(hull[0].x),fy(hull[0].y));
+    for(let i=1;i<hull.length;i++) ctx.lineTo(fx(hull[i].x),fy(hull[i].y));
+    ctx.closePath();
+    ctx.fillStyle='rgba(0,210,120,0.13)'; ctx.fill();
+    ctx.shadowColor='rgba(0,230,130,0.65)'; ctx.shadowBlur=18;
+    ctx.strokeStyle='rgba(0,230,130,0.82)'; ctx.lineWidth=2.4;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+  } else {
+    // Two-player capsule
+    const ax=fx(hull[0].x),ay=fy(hull[0].y);
+    const bx=fx(hull[1].x),by=fy(hull[1].y);
+    const r=28;
+    const angle=Math.atan2(by-ay,bx-ax);
+    ctx.beginPath();
+    ctx.arc(ax,ay,r,angle+Math.PI/2,angle-Math.PI/2);
+    ctx.arc(bx,by,r,angle-Math.PI/2,angle+Math.PI/2);
+    ctx.closePath();
+    ctx.fillStyle='rgba(0,210,120,0.10)'; ctx.fill();
+    ctx.shadowColor='rgba(0,230,130,0.55)'; ctx.shadowBlur=14;
+    ctx.strokeStyle='rgba(0,230,130,0.70)'; ctx.lineWidth=2;
+    ctx.setLineDash([4,4]); ctx.stroke();
+    ctx.setLineDash([]); ctx.shadowBlur=0;
+  }
+
+  // Centroid for labels / badge
+  const cx=atkIn.reduce((s,p)=>s+px[atkTeam][p].x,0)/atkIn.length;
+  const cy=atkIn.reduce((s,p)=>s+px[atkTeam][p].y,0)/atkIn.length;
+  const bx=fx(cx), by=fy(cy);
+
+  // Score badge
+  ctx.fillStyle='rgba(0,0,0,0.60)';
+  ctx.beginPath();ctx.roundRect(bx-22,by-10,44,20,4);ctx.fill();
+  ctx.fillStyle='rgba(0,240,140,0.95)';
+  ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(`${atkIn.length}v${defIn.length}`,bx,by);
+
+  // Attacker names (below badge)
+  const atkNames=atkIn.map(p=>T[atkTeam].pl[p].n).join(' · ');
+  ctx.fillStyle='rgba(0,240,140,0.82)';
+  ctx.font='bold 7.5px Arial';ctx.textBaseline='top';
+  ctx.fillText(atkNames,bx,by+13);
+
+  // Defender names (above badge, in red)
+  if(defIn.length>0){
+    const defTeam=1-atkTeam;
+    const defNames=defIn.map(p=>T[defTeam].pl[p].n).join(' · ');
+    ctx.fillStyle='rgba(255,90,90,0.75)';
+    ctx.font='7px Arial';ctx.textBaseline='bottom';
+    ctx.fillText('vs '+defNames,bx,by-12);
+  }
+
+  // "OVERLOAD AREA vs [defenders]" tag above the shape
+  const defTeam2=1-atkTeam;
+  const defNamesTag=defIn.map(p=>T[defTeam2].pl[p].n).join(' & ');
+  const topPxY=Math.min(...atkIn.map(p=>fy(px[atkTeam][p].y)));
+  ctx.fillStyle='rgba(0,255,150,0.60)';
+  ctx.font='bold 7.5px Arial';ctx.textBaseline='bottom';
+  ctx.fillText(`OVERLOAD AREA vs ${defNamesTag}`,bx,topPxY-4);
+
+  ctx.restore();
+}
+
+// ── Free men: poorly-marked attackers inside the overload hull ─
+
+// ── Passing triangles (no GK, no CB/SW) ───────────────────────
+function findPassingTriangles(team,maxN){
+  const cands=[];
+  for(let i=1;i<11;i++){
+    const pos=T[team].pl[i].pos;
+    if(pos==='GK'||pos==='CB'||pos==='SW') continue;
+    cands.push(i);
+  }
+  const results=[];
+  for(let ii=0;ii<cands.length-2;ii++)
+  for(let jj=ii+1;jj<cands.length-1;jj++)
+  for(let kk=jj+1;kk<cands.length;kk++){
+    const pi=cands[ii],pj=cands[jj],pk=cands[kk];
+    const a=px[team][pi],b=px[team][pj],c=px[team][pk];
+    const dAB=pitchDist(a,b),dBC=pitchDist(b,c),dAC=pitchDist(a,c);
+    if(Math.max(dAB,dBC,dAC)>0.38) continue;
+    if(Math.min(dAB,dBC,dAC)<0.055) continue;
+    const clearAB=isLaneClear(team,pi,pj);
+    const clearBC=isLaneClear(team,pj,pk);
+    const clearAC=isLaneClear(team,pi,pk);
+    const clearN=(clearAB?1:0)+(clearBC?1:0)+(clearAC?1:0);
+    if(clearN<2) continue;
+    const advX=team===0?Math.max(a.x,b.x,c.x):Math.min(a.x,b.x,c.x);
+    const bypassed=px[1-team].filter(d=>team===0?d.x<advX:d.x>advX).length;
+    const score=clearN*8+bypassed*5+(team===0?advX:1-advX)*12;
+    results.push({pi,pj,pk,clearAB,clearBC,clearAC,score});
+  }
+  results.sort((a,b)=>b.score-a.score);
+  return maxN?results.slice(0,maxN):results;
+}
+
+// ── Passing lanes ──────────────────────────────────────────────
+function findPassingLanes(team,fwdOnly){
+  const lanes=[];
+  for(let i=0;i<11;i++) for(let j=i+1;j<11;j++){
+    const a=px[team][i],b=px[team][j];
+    const isFwd=team===0?b.x>a.x:b.x<a.x;
+    if(fwdOnly&&!isFwd) continue;
+    const d=pitchDist(a,b);
+    if(d<0.07||d>0.48) continue;
+    const clear=isLaneClear(team,i,j);
+    if(!clear&&fwdOnly) continue;
+    lanes.push({i,j,clear});
+  }
+  return lanes;
+}
+
+// ── Main overlay — called every render ────────────────────────
+function drawAnalysisOverlay(){
+  if(!ANA.open&&ANA.toast==='off') return;
+  const team=ANA.atkTeam;
+
+  // Passing Lanes — independent of overload area
+  if(ANA.lanes!=='off'){
+    findPassingLanes(team,ANA.lanes==='fwd').forEach(({i,j,clear})=>{
+      const a=px[team][i],b=px[team][j];
+      ctx.save();
+      ctx.setLineDash([6,5]);
+      ctx.lineWidth=clear?2:1.2;
+      ctx.strokeStyle=clear?'rgba(80,220,130,0.75)':'rgba(220,80,80,0.45)';
+      ctx.beginPath();ctx.moveTo(fx(a.x),fy(a.y));ctx.lineTo(fx(b.x),fy(b.y));ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // Passing Triangles — independent of overload area
+  if(ANA.triangles!=='off'){
+    const maxN=ANA.triangles==='top3'?3:ANA.triangles==='top5'?5:20;
+    findPassingTriangles(team,maxN).forEach(({pi,pj,pk,clearAB,clearBC,clearAC},idx)=>{
+      const a=px[team][pi],b=px[team][pj],c=px[team][pk];
+      const alpha=Math.max(0.25,0.72-idx*0.08);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(fx(a.x),fy(a.y));ctx.lineTo(fx(b.x),fy(b.y));ctx.lineTo(fx(c.x),fy(c.y));
+      ctx.closePath();
+      ctx.fillStyle=`rgba(255,215,0,${alpha*0.18})`;ctx.fill();
+      [[pi,pj,clearAB],[pj,pk,clearBC],[pi,pk,clearAC]].forEach(([ii,jj,cl])=>{
+        const p1=px[team][ii],p2=px[team][jj];
+        ctx.setLineDash(cl?[]:[5,4]);
+        ctx.lineWidth=cl?2.2:1.4;
+        ctx.strokeStyle=cl?`rgba(255,215,0,${alpha*0.9})`:`rgba(255,160,0,${alpha*0.55})`;
+        ctx.beginPath();ctx.moveTo(fx(p1.x),fy(p1.y));ctx.lineTo(fx(p2.x),fy(p2.y));ctx.stroke();
+      });
+      ctx.restore();
+    });
+  }
+
+  // Overload Area — continuously recalculated from live player positions
+  const overload=detectOverloadArea(team);
+
+  if(ANA.overload==='on'&&overload){
+    drawOverloadArea(team,overload);
+
+  }
+
+  // Auto toast (runs when enabled regardless of overload visual toggle)
+  if(ANA.toast==='on') updateOverloadToast(team,overload);
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+let toastTimer=null, lastToastSig='';
+function updateOverloadToast(team,overload){
+  if(!overload){hideToast();return;}
+  const{atkIn,defIn}=overload;
+  const sig=`${team}:${atkIn.join(',')}|${defIn.join(',')}`;
+  if(sig===lastToastSig) return;
+  lastToastSig=sig;
+  const atkNames=atkIn.map(p=>T[team].pl[p].n).join(' · ');
+  const defTeam=1-team;
+  const defNames=defIn.map(p=>T[defTeam].pl[p].n).join(' & ');
+  document.getElementById('toast-title').textContent=
+    `⚡ ${T[team].name} overload  (${atkIn.length}v${defIn.length})`;
+  document.getElementById('toast-body').textContent=`${atkNames} vs ${defNames}`;
+  showToast();
+}
+function showToast(){
+  document.getElementById('ana-toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(hideToast,5000);
+}
+function hideToast(){
+  document.getElementById('ana-toast').classList.remove('show');
+  lastToastSig='';
+}
+
+// ── Panel toggle / controls ────────────────────────────────────
+document.getElementById('ana-toggle-btn').addEventListener('click',()=>{
+  ANA.open=!ANA.open;
+  document.getElementById('ana-panel').classList.toggle('open',ANA.open);
+  document.getElementById('ana-toggle-btn').classList.toggle('active',ANA.open);
+  render();
+});
+document.getElementById('ana-close').addEventListener('click',()=>{
+  ANA.open=false;
+  document.getElementById('ana-panel').classList.remove('open');
+  document.getElementById('ana-toggle-btn').classList.remove('active');
+  render();
+});
+document.getElementById('ana-atk-team').addEventListener('change',e=>{
+  ANA.atkTeam=parseInt(e.target.value);lastToastSig='';render();
+});
+['triangles','lanes','overload','toast'].forEach(feat=>{
+  document.getElementById(`ana-${feat}`).addEventListener('change',e=>{
+    ANA[feat]=e.target.value;
+    if(feat==='toast'&&e.target.value==='off') hideToast();
+    lastToastSig=''; render();
+  });
+});
+
+// ── Panel drag ─────────────────────────────────────────────────
+const anaPanel=document.getElementById('ana-panel');
+const anaPanelHead=document.getElementById('ana-panel-head');
+let panelDrag=null;
+anaPanelHead.addEventListener('mousedown',e=>{
+  if(e.target.id==='ana-close') return;
+  const rect=anaPanel.getBoundingClientRect();
+  anaPanel.style.right='auto';
+  anaPanel.style.left=rect.left+'px';
+  anaPanel.style.top=rect.top+'px';
+  panelDrag={offX:e.clientX-rect.left,offY:e.clientY-rect.top};
+  e.stopPropagation();e.preventDefault();
+});
+document.addEventListener('mousemove',e=>{
+  if(!panelDrag) return;
+  anaPanel.style.left=Math.max(4,Math.min(window.innerWidth-anaPanel.offsetWidth-4,e.clientX-panelDrag.offX))+'px';
+  anaPanel.style.top=Math.max(4,Math.min(window.innerHeight-anaPanel.offsetHeight-4,e.clientY-panelDrag.offY))+'px';
+});
+document.addEventListener('mouseup',()=>{panelDrag=null;});
+
+// ── Render loop ────────────────────────────────────────────────
+function loop(){if(drag||ANA.open) render(); requestAnimationFrame(loop);}
+
+buildFormationSelects();
+buildSquad(T[0],'squad-home');
+buildSquad(T[1],'squad-away');
+resetBoth();
+render();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+- backend\cache.py : State is persisted to backend/.cache/*.json so it survives uvicorn restarts.
+- backend\football_api.py : Kept server-side so the API key never reaches the browser and so we sidestep whatever CORS policy the subscribed api applies to their own domain.
+- backend\football_api.py : every call in this module goes through the cache.py first - a fresh cache hit never touches the network : Availability over Consistency
+- backend\main.py : Serve the built React app (mine/dist, produced by `npm run build`) so the browser and API share an origin (avoids CORS issues)
+- backend\prompt.py : structure/pacing reference only kept short so prompt processing stays fast on local CPU/GPU inference.
+                used a build prompt method to keep the prompt engineering dynamic
+                Also, uses few shot example as a type of prompt engineering
+- mine\src\components\OppositionAnalysis\TacticalSequenceReport.tsx :Sending every frame in a long sequence makes each Ollama call slow enough that, 
+            running several at once, only the first to finish ever seemed to return — 
+            a small evenly-spaced sample is fast enough per-call for the rest to actually complete in parallel too.
+- 
+
+
+0:01 - 0:04 : kickoff 
+0:04 - 0:09 : Colombia Attack : 6 yard box shot 
+0:10 - 0:13 : Colombia Attack : 18 yard box shot 
+0:14 - 0:16 : Colombia Attack : Replay of last event
+0:17 - 0:19 : Colombia Attack : Long Shot 
+0:20 - 0:24 : Colombia Attack : 18 yard box shot 
+0:25 - 0:28 : Portugal Attack : Direct Freekick
+0:29 - 0:31 : Ball Not Detected in Segment
+0:31 - 0:37 : Portugal Attack : 18 yard box shot
+0:38 - 0:42 : Portugal Attack : 18 yard box shot
+0:43 - 0:48 : Portugal Attack : Replay of last event
+0:49 - 0:51 : Colombia Attack : Long Shot 
+0:52 - 0:54 : Colombia Attack : Long Shot 
+0:55 - 0:59 : Portugal Attack : 18 yard box shot, ruled Offside 
+1:00 - 1:02 : Colombia Attack : 18 yard box shot 
+1:03 - 1:05 : Colombia Attack : 18 yard box shot 
+1:06 - 1:09 : Colombia Attack : Replay of last event
+1:10 - 1:14 : Colombia Attack : Long Shot 
+1:15 - 1:20 : Colombia Attack : Long Shot  
+1:21 - 1:25 : Portugal Attack : Long Shot 
+1:26 - 1:30 : Colombia Attack : Contested Clearance in 6 yard box
+1:31 - 1:33 : Colombia Attack : Replay of last event
+1:34 - 1:38 : Colombia Attack : Contested Clearance in 6 yard box, 18 yard box shot
+1:39 - 1:50 : Colombia Attack : 6 yard box shot, Goal, Ruled Offide
+1:50 - 1:52 : Portugal Possession : Midfield passing
+1:53 - 2:10 : Ball Not Detected in Segment

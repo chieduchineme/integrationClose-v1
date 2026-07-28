@@ -1,0 +1,2235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arsenal vs Chelsea &mdash; Tactical Board</title>
+<style>
+:root{--bg:#0d1b2a;--panel:#0f2035;--border:#1a3050;--text:#ccddf0;--muted:#4a6080;--accent:#2a7fd4;--gold:#f0c030}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Arial,sans-serif;font-size:13px;display:flex;flex-direction:column}
+
+.scoreboard{background:var(--panel);border-bottom:2px solid var(--border);padding:10px 16px 8px;text-align:center;flex-shrink:0}
+.league-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.sb-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.sb-team{flex:1;max-width:280px}
+.sb-home{text-align:right}.sb-away{text-align:left}
+.team-name{font-size:20px;font-weight:800;letter-spacing:.5px;margin-bottom:5px}
+.sb-home .team-name{color:#ef5555}.sb-away .team-name{color:#5599ee}
+.sb-sep{min-width:60px;text-align:center;font-size:20px;color:var(--muted);font-weight:300;flex-shrink:0}
+.form-select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;width:120px;appearance:none;-webkit-appearance:none;text-align:center}
+.form-select:focus{outline:none;border-color:var(--accent)}
+.sb-home .form-select{float:right}.sb-away .form-select{float:left}
+.hint-line{color:var(--muted);font-size:10px;margin-top:6px;letter-spacing:.3px}
+
+.main-layout{display:flex;flex:1;overflow:hidden;min-height:0}
+.squad-panel{width:150px;min-width:120px;overflow-y:auto;background:var(--panel);flex-shrink:0;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.squad-panel::-webkit-scrollbar{width:4px}
+.squad-panel::-webkit-scrollbar-thumb{background:var(--border)}
+.squad-away{border-left:1px solid var(--border)}.squad-home{border-right:1px solid var(--border)}
+.squad-header{padding:6px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:center;position:sticky;top:0;z-index:1}
+.squad-section{padding:2px 0}
+.squad-player{display:flex;align-items:center;gap:3px;padding:3px 7px;font-size:11px;user-select:none}
+.squad-player:hover{background:rgba(255,255,255,.07)}
+.bench{color:var(--muted)}
+.p-pos{color:var(--muted);font-size:9px;width:22px;flex-shrink:0}
+.p-num{width:18px;text-align:right;flex-shrink:0;font-weight:600;font-size:11px}
+.p-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.squad-div{text-align:center;padding:3px 6px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:3px 0}
+
+.field-section{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:6px;gap:4px;min-width:0}
+
+.top-toolbar{display:flex;align-items:center;gap:7px;flex-shrink:0;padding:0 2px}
+.ctrl-btn{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;transition:background .15s}
+.ctrl-btn:hover{background:#4a9ff4}
+.ctrl-btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+.ctrl-btn.secondary:hover{background:rgba(255,255,255,.08)}
+.ctrl-spacer{flex:1}
+.pos-label{font-size:10px;color:var(--muted)}
+.ana-btn{background:#1a3050;color:#7ab8f0;border:1px solid var(--border);border-radius:4px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;flex-shrink:0}
+.ana-btn:hover,.ana-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+#fc{width:100%;display:block;border-radius:6px;flex:1;min-height:0;cursor:default}
+#fc.dragging{cursor:grabbing}
+
+.ana-panel{position:fixed;top:120px;right:180px;width:272px;background:#0a1928;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px #000c;z-index:200;display:none;flex-direction:column;overflow:hidden;user-select:none}
+.ana-panel.open{display:flex}
+.ana-panel-head{background:#0f2035;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);cursor:move}
+.ana-panel-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#7ab8f0}
+.ana-save{background:#c0392b;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;width:50%;padding:5px 0;text-align:center;transition:background .15s}
+.ana-save:hover{background:#e74c3c}
+.ana-team-row{padding:7px 12px 5px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ana-team-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.ana-feature-row{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.ana-feature-row:last-child{border-bottom:none}
+.ana-feat-label{font-size:11px;color:var(--text);flex:1}
+.ana-feat-sub{font-size:9.5px;color:var(--muted);display:block;margin-top:1px}
+.ana-select{background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:3px;padding:3px 7px;font-size:11px;cursor:pointer;min-width:80px}
+.ana-select:focus{outline:none;border-color:var(--accent)}
+
+.toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%) translateY(14px);background:#071420;border:1px solid var(--accent);border-radius:7px;padding:10px 20px;font-size:11px;color:var(--text);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;z-index:300;min-width:220px;text-align:center;box-shadow:0 4px 20px #000a}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-title{font-weight:700;color:#7ab8f0;margin-bottom:2px}
+.toast-body{color:var(--muted)}
+
+@media(max-width:640px){.squad-panel{display:none}.field-section{padding:4px}.tac-sidebar{display:none}}
+
+/* ── Tactical Sidebar ── */
+.tac-sidebar{width:168px;min-width:168px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;user-select:none;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.tac-sidebar::-webkit-scrollbar{width:4px}
+.tac-sidebar::-webkit-scrollbar-thumb{background:var(--border)}
+.tsb-brand{padding:13px 12px 11px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-shrink:0}
+.tsb-brand-icon{font-size:18px;line-height:1}
+.tsb-brand-text{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);line-height:1.4}
+.tsb-section{padding:6px 0 2px}
+.tsb-section-label{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:4px 14px 2px}
+.tsb-item{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:1px 6px;border-radius:5px;font-size:11px;font-weight:600;color:var(--text);cursor:pointer;transition:background .12s,color .12s}
+.tsb-item:hover{background:rgba(255,255,255,.07)}
+.tsb-item.active{background:rgba(42,127,212,.18);color:#7ab8f0}
+.tsb-item-icon{font-size:13px;flex-shrink:0;width:18px;text-align:center}
+.tsb-item-label{flex:1;line-height:1.3}
+.tsb-chevron{font-size:9px;color:var(--muted);transition:transform .2s;flex-shrink:0}
+.tsb-chevron.open{transform:rotate(180deg)}
+.tsb-sub{overflow:hidden;max-height:0;transition:max-height .22s ease}
+.tsb-sub.open{max-height:300px}
+.tsb-subitem{display:flex;align-items:center;gap:7px;padding:6px 10px 6px 34px;margin:1px 6px;border-radius:4px;font-size:10.5px;color:var(--muted);cursor:pointer;transition:background .12s,color .12s}
+.tsb-subitem:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.tsb-subitem.active{color:#4adb8a;background:rgba(0,220,100,.08)}
+.tsb-subitem.dimmed{opacity:.4;cursor:default;font-style:italic}
+.tsb-subitem.dimmed:hover{background:none;color:var(--muted)}
+.tsb-sub-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;opacity:.7}
+.tsb-divider{border:none;border-top:1px solid var(--border);margin:6px 10px}
+.tsb-widget{margin:6px 10px 4px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;color:var(--muted)}
+.tsb-widget-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:5px}
+.tsb-badge{display:inline-block;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;background:rgba(42,127,212,.3);color:#7ab8f0;vertical-align:middle;margin-left:4px}
+.tsb-badge.green{background:rgba(0,200,80,.2);color:#4adb8a}
+.tsb-badge.muted{background:rgba(255,255,255,.06);color:var(--muted)}
+
+/* ── Tactical Animation Overlay ── */
+#att-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+#att-overlay.open{display:flex}
+#att-anim-canvas{display:block;border-radius:7px;box-shadow:0 0 40px rgba(0,0,0,.8)}
+#att-anim-wrap{position:relative}
+#att-close-btn{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);color:#ccd;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:5px 12px;cursor:pointer;font-size:12px;font-family:'Segoe UI',Arial,sans-serif;transition:all .15s;z-index:1}
+#att-close-btn:hover{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(30,30,60,.9)}
+#att-anim-caption{color:rgba(255,255,255,.30);font-size:11px;font-family:'Segoe UI',Arial,sans-serif;letter-spacing:.4px}
+#att-controls{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}
+#att-patname{color:#7ab8f0;font-size:12px;font-weight:700;font-family:'Segoe UI',Arial,sans-serif;letter-spacing:.3px;max-width:600px;text-align:center}
+#att-ctrl-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.att-cbtn{background:rgba(20,40,70,.85);color:#ccddf0;border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Segoe UI',Arial,sans-serif;transition:all .15s}
+.att-cbtn:hover{background:rgba(42,127,212,.7);color:#fff;border-color:rgba(42,127,212,.8)}
+.att-cbtn.primary{background:rgba(42,127,212,.6);border-color:rgba(42,127,212,.9)}
+.att-cbtn.primary:hover{background:rgba(42,127,212,.9)}
+.att-spd-label{color:rgba(255,255,255,.4);font-size:11px;font-family:'Segoe UI',Arial,sans-serif;margin-left:4px}
+.att-spd-btn{background:rgba(20,40,70,.7);color:rgba(200,220,240,.65);border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Segoe UI',Arial,sans-serif;transition:all .15s}
+.att-spd-btn:hover{background:rgba(42,127,212,.5);color:#fff}
+.att-spd-active{background:rgba(42,127,212,.7)!important;color:#fff!important;border-color:rgba(42,127,212,.9)!important}
+</style>
+</head>
+<body>
+
+<header class="scoreboard">
+  <div class=”league-label”>Tactical Board &mdash; Formation Editor</div>
+  <div class="sb-row">
+    <div class="sb-team sb-home">
+      <div class="team-name">Arsenal</div>
+      <select id="form-home" class="form-select"></select>
+    </div>
+    <div class="sb-sep">vs</div>
+    <div class="sb-team sb-away">
+      <div class="team-name">Chelsea</div>
+      <select id="form-away" class="form-select"></select>
+    </div>
+  </div>
+  <div class="hint-line">Select formations  -  Drag players to reposition  -  Drag the analysis panel to move it</div>
+</header>
+
+<div class="main-layout">
+
+  <!-- ── Tactical Sidebar ── -->
+  <nav class="tac-sidebar" id="tac-sidebar">
+    <div class="tsb-brand">
+      <span class="tsb-brand-icon">&#x2B21;</span>
+      <span class="tsb-brand-text">Tactical<br>Board</span>
+    </div>
+
+    <!-- Positional Analysis -->
+    <div class="tsb-section">
+      <div class="tsb-item active" id="nav-analysis" title="Tactical board with formation editor">
+        <span class=”tsb-item-icon”>&#x1F4CA;</span>
+        <span class=”tsb-item-label”>Positional Analysis</span>
+      </div>
+      <div class="tsb-sub open" id="nav-analysis-sub">
+        <div class="tsb-subitem" id="nav-show-analysis-panel">
+          <span class="tsb-sub-dot"></span>Analysis Panel
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- Attacking Patterns -->
+    <div class="tsb-section">
+      <div class="tsb-item" id="nav-atk" title="Attacking tactical patterns">
+        <span class="tsb-item-icon">⚔️</span>
+        <span class="tsb-item-label">Attacking Patterns</span>
+        <span class="tsb-chevron open" id="nav-atk-chev">&#9662;</span>
+      </div>
+      <div class="tsb-sub open" id="nav-atk-sub">
+        <div class="tsb-subitem" id="nav-central-atk">
+          <span class="tsb-sub-dot"></span>
+          Central Attacks <span class="tsb-badge green">4-3-3</span>
+        </div>
+        <div class="tsb-subitem" id="nav-crossing-atk">
+          <span class="tsb-sub-dot"></span>
+          Combination Crossing Attack <span class="tsb-badge green">4-3-3</span>
+        </div>
+        <div class="tsb-subitem" id="nav-possession-atk">
+          <span class="tsb-sub-dot"></span>
+          Possession Build-up <span class="tsb-badge green">4-3-3</span>
+        </div>
+        <div class="tsb-subitem dimmed">
+          <span class="tsb-sub-dot"></span>Counter Attack
+          <span class="tsb-badge muted">soon</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- Defensive Patterns -->
+    <div class="tsb-section">
+      <div class="tsb-item" id="nav-def" title="Defensive tactical patterns">
+        <span class="tsb-item-icon">🛡️</span>
+        <span class="tsb-item-label">Defensive Patterns</span>
+        <span class="tsb-chevron" id="nav-def-chev">&#9662;</span>
+      </div>
+      <div class="tsb-sub" id="nav-def-sub">
+        <div class="tsb-subitem dimmed">
+          <span class="tsb-sub-dot"></span>Mid Block
+          <span class="tsb-badge muted">soon</span>
+        </div>
+        <div class="tsb-subitem" id="nav-highpress-def">
+          <span class="tsb-sub-dot"></span>
+          High Press <span class="tsb-badge blue">4-3-3</span>
+        </div>
+        <div class="tsb-subitem dimmed">
+          <span class="tsb-sub-dot"></span>Low Block
+          <span class="tsb-badge muted">soon</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- Info widget -->
+    <div class="tsb-widget">
+      <div class="tsb-widget-title">Current Match</div>
+      <div style="color:var(--text);font-weight:700;margin-bottom:2px">Arsenal <span style="color:var(--muted);font-weight:400">vs</span> Chelsea</div>
+      <div style="margin-top:4px">
+        <span style="color:#CC0000;font-size:9px;font-weight:700">ARS</span>
+        <span style="color:var(--muted);font-size:9px">  -  4-3-3</span>
+      </div>
+      <div>
+        <span style="color:#5599ee;font-size:9px;font-weight:700">CHE</span>
+        <span style="color:var(--muted);font-size:9px">  -  4-3-3</span>
+      </div>
+    </div>
+  </nav>
+
+  <aside class="squad-panel squad-home" id="squad-home"></aside>
+  <section class="field-section">
+    <div class="top-toolbar">
+      <button class="ctrl-btn" id="reset-home">↺ Arsenal</button>
+      <button class="ctrl-btn" id="reset-away">↺ Chelsea</button>
+      <button class="ctrl-btn secondary" id="reset-both">↺ Both</button>
+      <div class="ctrl-spacer"></div>
+      <span class="pos-label" id="pos-label"></span>
+    </div>
+    <canvas id="fc"></canvas>
+  </section>
+  <aside class="squad-panel squad-away" id="squad-away"></aside>
+</div>
+
+<div class="ana-panel" id="ana-panel">
+  <div class="ana-panel-head" id="ana-panel-head">
+    <span class="ana-panel-title">📊 Positional Analysis</span>
+    <button class="ana-save" id="ana-close">Save</button>
+  </div>
+  <div class="ana-team-row">
+    <span class="ana-team-label">Attacking team</span>
+    <select class="ana-select" id="ana-atk-team" style="flex:1">
+      <option value="0">Arsenal</option>
+      <option value="1">Chelsea</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Passing Triangles</span><span class="ana-feat-sub">3-man combos beating the defensive shape</span></div>
+    <select class="ana-select" id="ana-triangles">
+      <option value="off">Off</option>
+      <option value="top3">Top 3</option>
+      <option value="top5">Top 5</option>
+      <option value="all">All valid</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Passing Lanes</span><span class="ana-feat-sub">Open channels through the opposition</span></div>
+    <select class="ana-select" id="ana-lanes">
+      <option value="off">Off</option>
+      <option value="fwd">Forward only</option>
+      <option value="all">All angles</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Attacking Overload</span><span class="ana-feat-sub">Attackers outnumbering defenders locally</span></div>
+    <select class="ana-select" id="ana-overload">
+      <option value="off">Off</option>
+      <option value="on">Show area</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Auto Overload Alert</span><span class="ana-feat-sub">Toast whenever an overload exists</span></div>
+    <select class="ana-select" id="ana-toast">
+      <option value="off">Off</option>
+      <option value="on">Enabled</option>
+    </select>
+  </div>
+</div>
+
+<!-- TACTICAL ANIMATION OVERLAY -->
+<div id="att-overlay">
+  <div id="att-anim-wrap">
+    <canvas id="att-anim-canvas"></canvas>
+    <button id="att-close-btn">Close</button>
+  </div>
+  <div id="att-controls">
+    <div id="att-patname"></div>
+    <div id="att-ctrl-row">
+      <button class="att-cbtn" id="att-prev">Previous Pattern</button>
+      <button class="att-cbtn" id="att-restart">Restart</button>
+      <button class="att-cbtn primary" id="att-playpause">Pause Animation</button>
+      <button class="att-cbtn" id="att-next">Next Pattern</button>
+      <span class="att-spd-label">Playback Speed:</span>
+      <button class="att-spd-btn" id="att-spd-0.5">Slow</button>
+      <button class="att-spd-btn att-spd-active" id="att-spd-1">Normal</button>
+      <button class="att-spd-btn" id="att-spd-2">Fast</button>
+    </div>
+  </div>
+  <div id="att-anim-caption">4-3-3 Central Attacking Patterns &mdash; Click a pattern button to switch &mdash; Press Esc to close</div>
+</div>
+
+<div class="toast" id="ana-toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-body" id="toast-body"></div>
+</div>
+
+<script>
+// ===================== TEAM DATA =====================
+const T = [
+  {
+    name:'Arsenal', bg:'#CC0000', fg:'#FFFFFF', formation:'4-3-3',
+    pl:[
+      {n:'Raya',      num:1,  pos:'GK'},
+      {n:'White',     num:2,  pos:'RB'},
+      {n:'Saliba',    num:12, pos:'CB'},
+      {n:'Gabriel',   num:6,  pos:'CB'},
+      {n:'Zinchenko', num:35, pos:'LB'},
+      {n:'Rice',      num:41, pos:'DM'},
+      {n:'Ødegaard',  num:8,  pos:'CM'},
+      {n:'Havertz',   num:29, pos:'CM'},
+      {n:'Saka',      num:7,  pos:'RW'},
+      {n:'Jesus',     num:9,  pos:'ST'},
+      {n:'Trossard',  num:19, pos:'LW'},
+    ],
+    subs:[
+      {n:'Ramsdale',num:22,pos:'GK'},{n:'Tomiyasu',num:18,pos:'RB'},
+      {n:'Kiwior',num:15,pos:'CB'},{n:'Jorginho',num:20,pos:'CM'},
+      {n:'Vieira',num:21,pos:'CM'},{n:'Martinelli',num:11,pos:'LW'},
+      {n:'Nketiah',num:14,pos:'ST'},
+    ]
+  },
+  {
+    name:'Chelsea', bg:'#034694', fg:'#FFFFFF', formation:'4-3-3',
+    pl:[
+      {n:'Sánchez',   num:1,  pos:'GK'},
+      {n:'Gusto',     num:27, pos:'RB'},
+      {n:'Disasi',    num:2,  pos:'CB'},
+      {n:'Colwill',   num:26, pos:'CB'},
+      {n:'Chilwell',  num:21, pos:'LB'},
+      {n:'Caicedo',   num:25, pos:'DM'},
+      {n:'Fernández', num:8,  pos:'CM'},
+      {n:'Gallagher', num:23, pos:'CM'},
+      {n:'Sterling',  num:17, pos:'RW'},
+      {n:'Jackson',   num:15, pos:'ST'},
+      {n:'Palmer',    num:20, pos:'LW'},
+    ],
+    subs:[
+      {n:'Petrovic',num:29,pos:'GK'},{n:'James',num:24,pos:'RB'},
+      {n:'Badiashile',num:4,pos:'CB'},{n:'Cucurella',num:32,pos:'LB'},
+      {n:'Ugochukwu',num:16,pos:'CM'},{n:'Mudryk',num:10,pos:'LW'},
+      {n:'Broja',num:9,pos:'ST'},
+    ]
+  }
+];
+
+const FM = {
+  '4-4-2': [
+    [0.06,0.50],[0.28,0.15],[0.26,0.38],[0.26,0.62],[0.28,0.85],
+    [0.62,0.14],[0.58,0.37],[0.58,0.63],[0.62,0.86],[0.87,0.37],[0.87,0.63],
+  ],
+  '4-3-3': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.60,0.24],[0.57,0.50],[0.60,0.76],[0.87,0.14],[0.90,0.50],[0.87,0.86],
+  ],
+  '4-2-3-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.47,0.35],[0.47,0.65],[0.68,0.16],[0.70,0.50],[0.68,0.84],[0.89,0.50],
+  ],
+  '4-1-4-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.45,0.50],[0.66,0.12],[0.63,0.35],[0.63,0.65],[0.66,0.88],[0.89,0.50],
+  ],
+  '4-3-2-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.50,0.24],[0.48,0.50],[0.50,0.76],[0.72,0.32],[0.72,0.68],[0.89,0.50],
+  ],
+  '4-4-1-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.60,0.12],[0.57,0.36],[0.57,0.64],[0.60,0.88],[0.75,0.50],[0.89,0.50],
+  ],
+  '4-5-1': [
+    [0.06,0.50],[0.28,0.14],[0.26,0.37],[0.26,0.63],[0.28,0.86],
+    [0.62,0.10],[0.58,0.30],[0.56,0.50],[0.58,0.70],[0.62,0.90],[0.88,0.50],
+  ],
+  '3-5-2': [
+    [0.06,0.50],[0.26,0.24],[0.24,0.50],[0.26,0.76],
+    [0.55,0.08],[0.53,0.30],[0.50,0.50],[0.53,0.70],[0.55,0.92],[0.86,0.37],[0.86,0.63],
+  ],
+  '3-4-3': [
+    [0.06,0.50],[0.26,0.24],[0.24,0.50],[0.26,0.76],
+    [0.53,0.09],[0.57,0.35],[0.57,0.65],[0.53,0.91],[0.87,0.16],[0.90,0.50],[0.87,0.84],
+  ],
+  '3-4-1-2': [
+    [0.06,0.50],[0.26,0.24],[0.24,0.50],[0.26,0.76],
+    [0.52,0.10],[0.55,0.35],[0.55,0.65],[0.52,0.90],[0.73,0.50],[0.88,0.35],[0.88,0.65],
+  ],
+  '5-3-2': [
+    [0.06,0.50],[0.30,0.08],[0.24,0.26],[0.22,0.50],[0.24,0.74],[0.30,0.92],
+    [0.58,0.25],[0.55,0.50],[0.58,0.75],[0.86,0.37],[0.86,0.63],
+  ],
+  '5-4-1': [
+    [0.06,0.50],[0.30,0.08],[0.24,0.26],[0.22,0.50],[0.24,0.74],[0.30,0.92],
+    [0.60,0.14],[0.57,0.37],[0.57,0.63],[0.60,0.86],[0.88,0.50],
+  ],
+};
+const FORMATION_NAMES = Object.keys(FM);
+
+// ===================== CANVAS =====================
+const cv = document.getElementById('fc');
+const ctx = cv.getContext('2d');
+const FW=840, FH=540, PAD=28;
+const PW=FW-2*PAD, PH=FH-2*PAD;
+const ASPECT=PW/PH; // ~1.556
+
+function fx(n){return PAD+n*PW;}
+function fy(n){return PAD+n*PH;}
+
+// ===================== STATE =====================
+let px=[[],[]];
+let ball={x:0.50,y:0.50};
+let drag=null;
+
+function halfToNorm(team,[hx,hy]){
+  function m0(h){
+    if(h<0.12) return 0.02+(h/0.12)*0.04;
+    if(h<0.42) return 0.09+((h-0.12)/0.30)*0.10;
+    if(h<0.80) return 0.37+((h-0.42)/0.38)*0.12;
+    return 0.69+((h-0.80)/0.20)*0.10;
+  }
+  function m1(h){
+    if(h<0.12) return 0.98-(h/0.12)*0.04;
+    if(h<0.42) return 0.91-((h-0.12)/0.30)*0.10;
+    if(h<0.80) return 0.63-((h-0.42)/0.38)*0.12;
+    return 0.31-((h-0.80)/0.20)*0.09;
+  }
+  return{x:team===0?m0(hx):m1(hx),y:hy};
+}
+
+function applyFormation(team){
+  const pts=FM[T[team].formation]||FM['4-3-3'];
+  px[team]=pts.map(pt=>halfToNorm(team,pt));
+}
+function resetBoth(){applyFormation(0);applyFormation(1);ball={x:0.50,y:0.50};}
+
+// ===================== PITCH =====================
+function drawPitch(){
+  ctx.fillStyle='#0d2a10'; ctx.fillRect(0,0,FW,FH);
+  for(let i=0;i<10;i++){
+    ctx.fillStyle=i%2===0?'#1a5e25':'#1e6b2b';
+    ctx.fillRect(PAD+i*PW/10,PAD,PW/10,PH);
+  }
+  ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1.5;
+  ctx.strokeRect(PAD,PAD,PW,PH);
+  ctx.beginPath();ctx.moveTo(FW/2,PAD);ctx.lineTo(FW/2,PAD+PH);ctx.stroke();
+  const cR=PH*.115;
+  ctx.beginPath();ctx.arc(FW/2,FH/2,cR,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.8)';
+  ctx.beginPath();ctx.arc(FW/2,FH/2,3,0,Math.PI*2);ctx.fill();
+  const pbW=PW*.155,pbH=PH*.54,pbY=(FH-pbH)/2;
+  ctx.strokeRect(PAD,pbY,pbW,pbH); ctx.strokeRect(PAD+PW-pbW,pbY,pbW,pbH);
+  const gbW=PW*.055,gbH=PH*.28,gbY=(FH-gbH)/2;
+  ctx.strokeRect(PAD,gbY,gbW,gbH); ctx.strokeRect(PAD+PW-gbW,gbY,gbW,gbH);
+  const gH=PH*.16,gW=11,gY=(FH-gH)/2;
+  ctx.fillStyle='rgba(255,255,255,.18)';
+  ctx.fillRect(PAD-gW,gY,gW,gH); ctx.fillRect(PAD+PW,gY,gW,gH);
+  ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=1;
+  ctx.strokeRect(PAD-gW,gY,gW,gH); ctx.strokeRect(PAD+PW,gY,gW,gH);
+  ctx.fillStyle='rgba(255,255,255,.8)';
+  [[PAD+PW*.11,FH/2],[PAD+PW*.89,FH/2]].forEach(([x,y])=>{
+    ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
+  });
+  ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(PAD+PW*.11,FH/2,cR*.62,-.85,.85);ctx.stroke();
+  ctx.beginPath();ctx.arc(PAD+PW*.89,FH/2,cR*.62,Math.PI-.85,Math.PI+.85);ctx.stroke();
+  const cr=10;
+  [[PAD,PAD,0,Math.PI/2],[PAD+PW,PAD,Math.PI/2,Math.PI],
+   [PAD,PAD+PH,-Math.PI/2,0],[PAD+PW,PAD+PH,Math.PI,-Math.PI/2]]
+  .forEach(([x,y,a1,a2])=>{ctx.beginPath();ctx.arc(x,y,cr,a1,a2);ctx.stroke();});
+  ctx.fillStyle='rgba(255,255,255,.14)';
+  ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.textBaseline='top';
+  ctx.fillText('Arsenal',FW*.25,PAD+5);
+  ctx.fillText('Chelsea',FW*.75,PAD+5);
+}
+
+function drawPlayers(){
+  const R=11;
+  for(let t=0;t<2;t++){
+    const team=T[t];
+    for(let p=0;p<11;p++){
+      const pl=px[t][p]; if(!pl) continue;
+      const pd=team.pl[p];
+      const pcx=fx(pl.x),pcy=fy(pl.y);
+      const isGK=pd.pos==='GK';
+      const bg=isGK?'#f7e300':team.bg;
+      const fg=isGK?'#000':team.fg;
+      const bord=isGK?'#a09000':(t===0?'#800000':'#012050');
+      const isDragged=drag&&drag.type==='player'&&drag.team===t&&drag.pi===p;
+      ctx.fillStyle='rgba(0,0,0,.35)';
+      ctx.beginPath();ctx.ellipse(pcx+2,pcy+3,R+1,R*.45,0,0,Math.PI*2);ctx.fill();
+      if(isDragged){ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.arc(pcx,pcy,R+6,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle=bord; ctx.beginPath();ctx.arc(pcx,pcy,R+2,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=bg;   ctx.beginPath();ctx.arc(pcx,pcy,R,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=fg; ctx.font=`bold ${pd.num>9?9:11}px Arial`;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pd.num,pcx,pcy);
+      ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='7.5px Arial';
+      ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(pd.n,pcx,pcy+R+2);
+      ctx.fillStyle=isGK?'#a09000':'rgba(255,255,255,.35)';
+      ctx.font='6.5px Arial';ctx.textBaseline='bottom';ctx.fillText(pd.pos,pcx,pcy-R-1);
+    }
+  }
+  const bx=fx(ball.x),by=fy(ball.y);
+  if(drag&&drag.type==='ball'){ctx.fillStyle='rgba(255,255,255,.15)';ctx.beginPath();ctx.arc(bx,by,12,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(bx+2,by+4,7,3.5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#FFFFFF';ctx.beginPath();ctx.arc(bx,by,6,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.stroke();
+  ctx.strokeStyle='#aaa';ctx.lineWidth=.7;
+  ctx.beginPath();ctx.moveTo(bx-3,by-4);ctx.lineTo(bx+3,by+4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(bx+3,by-4);ctx.lineTo(bx-3,by+4);ctx.stroke();
+}
+
+function render(){
+  const w=cv.clientWidth||840;
+  const h=Math.round(w*FH/FW);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  ctx.save(); ctx.scale(w/FW,h/FH);
+  drawPitch();
+  drawAnalysisOverlay();
+  drawPlayers();
+  ctx.restore();
+}
+
+// ===================== DRAG =====================
+function clientToLogical(e){
+  const rect=cv.getBoundingClientRect();
+  const cx2=e.touches?e.touches[0].clientX:e.clientX;
+  const cy2=e.touches?e.touches[0].clientY:e.clientY;
+  return{lx:(cx2-rect.left)*(FW/rect.width),ly:(cy2-rect.top)*(FH/rect.height)};
+}
+function hitTest(lx,ly){
+  for(let t=0;t<2;t++) for(let p=0;p<11;p++){
+    const pl=px[t][p]; if(!pl) continue;
+    if(Math.hypot(lx-fx(pl.x),ly-fy(pl.y))<=16) return{type:'player',team:t,pi:p};
+  }
+  if(Math.hypot(lx-fx(ball.x),ly-fy(ball.y))<=10) return{type:'ball'};
+  return null;
+}
+function normFromLogical(lx,ly){
+  return{x:Math.max(0,Math.min(1,(lx-PAD)/PW)),y:Math.max(0,Math.min(1,(ly-PAD)/PH))};
+}
+function pointerDown(e){
+  e.preventDefault();
+  const{lx,ly}=clientToLogical(e);
+  const hit=hitTest(lx,ly); if(!hit) return;
+  drag=hit; cv.classList.add('dragging');
+}
+function pointerMove(e){
+  if(!drag) return; e.preventDefault();
+  const{lx,ly}=clientToLogical(e);
+  const pos=normFromLogical(lx,ly);
+  if(drag.type==='player') px[drag.team][drag.pi]=pos; else ball=pos;
+  const pl=drag.type==='player'?T[drag.team].pl[drag.pi]:null;
+  document.getElementById('pos-label').textContent=pl
+    ?`${pl.pos}  -  ${pl.n} (${(pos.x*100).toFixed(0)}%, ${(pos.y*100).toFixed(0)}%)`
+    :`Ball (${(ball.x*100).toFixed(0)}%, ${(ball.y*100).toFixed(0)}%)`;
+  render();
+}
+function pointerUp(){
+  if(!drag) return; drag=null; cv.classList.remove('dragging');
+  document.getElementById('pos-label').textContent=''; render();
+}
+cv.addEventListener('mousedown',pointerDown);
+document.addEventListener('mousemove',pointerMove);
+document.addEventListener('mouseup',pointerUp);
+cv.addEventListener('touchstart',pointerDown,{passive:false});
+document.addEventListener('touchmove',pointerMove,{passive:false});
+document.addEventListener('touchend',pointerUp);
+cv.addEventListener('mousemove',e=>{
+  if(drag) return;
+  const{lx,ly}=clientToLogical(e);
+  cv.style.cursor=hitTest(lx,ly)?'grab':'default';
+});
+
+// ===================== UI =====================
+function buildFormationSelects(){
+  [0,1].forEach(t=>{
+    const sel=document.getElementById(t===0?'form-home':'form-away');
+    sel.innerHTML=FORMATION_NAMES.map(f=>`<option value="${f}"${T[t].formation===f?' selected':''}>${f}</option>`).join('');
+    sel.addEventListener('change',()=>{T[t].formation=sel.value;applyFormation(t);render();});
+  });
+}
+function buildSquad(team,panelId){
+  const p=document.getElementById(panelId);
+  p.innerHTML=`<div class="squad-header" style="background:${team.bg};color:${team.fg}">${team.name}</div>`
+    +`<div class="squad-section">${team.pl.map(pl=>`<div class="squad-player"><span class="p-pos">${pl.pos}</span><span class="p-num">${pl.num}</span><span class="p-name">${pl.n}</span></div>`).join('')}</div>`
+    +`<div class="squad-div">Substitutes</div>`
+    +`<div class="squad-section">${team.subs.map(pl=>`<div class="squad-player bench"><span class="p-pos">${pl.pos}</span><span class="p-num">${pl.num}</span><span class="p-name">${pl.n}</span></div>`).join('')}</div>`;
+}
+document.getElementById('reset-home').addEventListener('click',()=>{applyFormation(0);render();});
+document.getElementById('reset-away').addEventListener('click',()=>{applyFormation(1);render();});
+document.getElementById('reset-both').addEventListener('click',()=>{resetBoth();render();});
+
+// ===================== POSITIONAL ANALYSIS =====================
+const ANA={open:false,atkTeam:0,triangles:'off',lanes:'off',overload:'off',toast:'off'};
+
+function pitchDist(a,b){return Math.hypot(b.x-a.x,(b.y-a.y)/ASPECT);}
+
+function ptSegDist(px2,py2,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy;
+  if(len2===0) return Math.hypot(px2-ax,py2-ay);
+  const t=Math.max(0,Math.min(1,((px2-ax)*dx+(py2-ay)*dy)/len2));
+  return Math.hypot(px2-(ax+t*dx),py2-(ay+t*dy));
+}
+
+function isLaneClear(team,i,j,thr){
+  thr=thr||0.042; const opp=1-team,a=px[team][i],b=px[team][j];
+  for(let d=0;d<11;d++){
+    const od=px[opp][d];
+    if(ptSegDist(od.x,od.y/ASPECT,a.x,a.y/ASPECT,b.x,b.y/ASPECT)<thr) return false;
+  }
+  return true;
+}
+
+// ── Convex hull — gift wrapping ────────────────────────────────
+function convexHull(pts){
+  const n=pts.length;
+  if(n<2) return pts.slice();
+  if(n===2) return pts.slice();
+  const ap=pts.map(p=>({...p,ax:p.x,ay:p.y/ASPECT}));
+  let l=0;
+  for(let i=1;i<n;i++)
+    if(ap[i].ax<ap[l].ax||(ap[i].ax===ap[l].ax&&ap[i].ay<ap[l].ay)) l=i;
+  const hull=[];let p=l,iters=0;
+  do{
+    hull.push(pts[p]);
+    let q=(p+1)%n;
+    for(let i=0;i<n;i++){
+      const cross=(ap[q].ax-ap[p].ax)*(ap[i].ay-ap[p].ay)
+                 -(ap[q].ay-ap[p].ay)*(ap[i].ax-ap[p].ax);
+      if(cross<0) q=i;
+    }
+    p=q; iters++;
+  }while(p!==l&&iters<=n+2);
+  return hull;
+}
+
+// ── Point in polygon — ray casting ────────────────────────────
+function pointInPoly(pt,poly){
+  let inside=false;
+  const n=poly.length;
+  for(let i=0,j=n-1;i<n;j=i++){
+    const xi=poly[i].x,yi=poly[i].y,xj=poly[j].x,yj=poly[j].y;
+    if((yi>pt.y)!==(yj>pt.y)&&pt.x<(xj-xi)*(pt.y-yi)/(yj-yi)+xi)
+      inside=!inside;
+  }
+  return inside;
+}
+
+// ── Overload area — dynamic local region detection ─────────────
+
+// Attacking penalty box: excluded from overload detection
+// (large box ~16.5m from goal, ~40m wide, normalised on [0,1])
+function inAttackingBox(atkTeam,pt){
+  if(atkTeam===0) return pt.x>0.843&&pt.y>0.204&&pt.y<0.796;
+  else            return pt.x<0.157&&pt.y>0.204&&pt.y<0.796;
+}
+
+// Eligible attackers: skip GK, allow at most 1 CB, skip if inside own attacking box
+function eligibleAttackers(atkTeam){
+  const result=[];
+  let cbCount=0;
+  for(let p=1;p<11;p++){
+    const pos=T[atkTeam].pl[p].pos;
+    if(pos==='GK') continue;
+    if(pos==='CB'||pos==='SW'){
+      cbCount++;
+      if(cbCount>1) continue;
+    }
+    if(inAttackingBox(atkTeam,px[atkTeam][p])) continue;
+    result.push(p);
+  }
+  return result;
+}
+
+// Max radius within which players are considered a local cluster
+const CLUSTER_RADIUS=0.24;
+
+// Find the best overload: cluster of ≥2 attackers that outnumber defenders
+// in the same local region, defined by the cluster's bounding radius.
+//
+// Defender inclusion rule: a defender is counted only if their distance to the
+// cluster centroid is â‰¤ the distance of the farthest attacker from that centroid.
+// This means defenders must be at least as close to the cluster as the attackers
+// themselves — no defender farther away than the cluster's own reach is counted.
+//
+// Requirements: ≥1 defender present, attackers > defenders (strict surplus).
+function detectOverloadArea(atkTeam){
+  const defTeam=1-atkTeam;
+  const cands=eligibleAttackers(atkTeam);
+  if(cands.length<2) return null;
+
+  let best=null;
+
+  for(const seed of cands){
+    const center=px[atkTeam][seed];
+
+    // Cluster: all eligible attackers within CLUSTER_RADIUS of this seed
+    const cluster=cands.filter(p=>pitchDist(center,px[atkTeam][p])<=CLUSTER_RADIUS);
+    if(cluster.length<2) continue;
+
+    // Centroid of the cluster
+    const cx=cluster.reduce((s,p)=>s+px[atkTeam][p].x,0)/cluster.length;
+    const cy=cluster.reduce((s,p)=>s+px[atkTeam][p].y,0)/cluster.length;
+    const centroid={x:cx,y:cy};
+
+    // Bounding radius = distance from centroid to the farthest attacker in cluster
+    const atkRadius=Math.max(...cluster.map(p=>pitchDist(centroid,px[atkTeam][p])));
+
+    // A defender is in the overload zone only if they are closer to the centroid
+    // than the farthest attacker — i.e., inside the cluster's bounding circle
+    const defIn=[];
+    for(let d=1;d<11;d++){
+      if(pitchDist(centroid,px[defTeam][d])<=atkRadius) defIn.push(d);
+    }
+
+    if(defIn.length<1) continue;
+    const surplus=cluster.length-defIn.length;
+    if(surplus<=0) continue;
+
+    // Build convex hull for visualization
+    const hullPts=cluster.map(p=>({x:px[atkTeam][p].x,y:px[atkTeam][p].y,pi:p}));
+    const hull=hullPts.length>=3?convexHull(hullPts):hullPts;
+
+    // Score: surplus first, then count, then forward position
+    const fwdScore=atkTeam===0?cx:1-cx;
+    const score=surplus*100+cluster.length*10+fwdScore*5;
+
+    if(!best||score>best.score)
+      best={hull,atkIn:cluster,defIn,surplus,score,centroid,atkRadius};
+  }
+
+  return best;
+}
+
+// ── Draw the overload area on the pitch ────────────────────────
+function drawOverloadArea(atkTeam,overload){
+  if(!overload) return;
+  const{hull,atkIn,defIn}=overload;
+
+  ctx.save();
+
+  if(hull.length>=3){
+    // Filled glowing polygon
+    ctx.beginPath();
+    ctx.moveTo(fx(hull[0].x),fy(hull[0].y));
+    for(let i=1;i<hull.length;i++) ctx.lineTo(fx(hull[i].x),fy(hull[i].y));
+    ctx.closePath();
+    ctx.fillStyle='rgba(0,210,120,0.13)'; ctx.fill();
+    ctx.shadowColor='rgba(0,230,130,0.65)'; ctx.shadowBlur=18;
+    ctx.strokeStyle='rgba(0,230,130,0.82)'; ctx.lineWidth=2.4;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+  } else {
+    // Two-player capsule
+    const ax=fx(hull[0].x),ay=fy(hull[0].y);
+    const bx=fx(hull[1].x),by=fy(hull[1].y);
+    const r=28;
+    const angle=Math.atan2(by-ay,bx-ax);
+    ctx.beginPath();
+    ctx.arc(ax,ay,r,angle+Math.PI/2,angle-Math.PI/2);
+    ctx.arc(bx,by,r,angle-Math.PI/2,angle+Math.PI/2);
+    ctx.closePath();
+    ctx.fillStyle='rgba(0,210,120,0.10)'; ctx.fill();
+    ctx.shadowColor='rgba(0,230,130,0.55)'; ctx.shadowBlur=14;
+    ctx.strokeStyle='rgba(0,230,130,0.70)'; ctx.lineWidth=2;
+    ctx.setLineDash([4,4]); ctx.stroke();
+    ctx.setLineDash([]); ctx.shadowBlur=0;
+  }
+
+  // Centroid for labels / badge
+  const cx=atkIn.reduce((s,p)=>s+px[atkTeam][p].x,0)/atkIn.length;
+  const cy=atkIn.reduce((s,p)=>s+px[atkTeam][p].y,0)/atkIn.length;
+  const bx=fx(cx), by=fy(cy);
+
+  // Score badge
+  ctx.fillStyle='rgba(0,0,0,0.60)';
+  ctx.beginPath();ctx.roundRect(bx-22,by-10,44,20,4);ctx.fill();
+  ctx.fillStyle='rgba(0,240,140,0.95)';
+  ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(`${atkIn.length}v${defIn.length}`,bx,by);
+
+  // Attacker names (below badge)
+  const atkNames=atkIn.map(p=>T[atkTeam].pl[p].n).join('  -  ');
+  ctx.fillStyle='rgba(0,240,140,0.82)';
+  ctx.font='bold 7.5px Arial';ctx.textBaseline='top';
+  ctx.fillText(atkNames,bx,by+13);
+
+  // Defender names (above badge, in red)
+  if(defIn.length>0){
+    const defTeam=1-atkTeam;
+    const defNames=defIn.map(p=>T[defTeam].pl[p].n).join('  -  ');
+    ctx.fillStyle='rgba(255,90,90,0.75)';
+    ctx.font='7px Arial';ctx.textBaseline='bottom';
+    ctx.fillText('vs '+defNames,bx,by-12);
+  }
+
+  // "OVERLOAD AREA vs [defenders]" tag above the shape
+  const defTeam2=1-atkTeam;
+  const defNamesTag=defIn.map(p=>T[defTeam2].pl[p].n).join(' & ');
+  const topPxY=Math.min(...atkIn.map(p=>fy(px[atkTeam][p].y)));
+  ctx.fillStyle='rgba(0,255,150,0.60)';
+  ctx.font='bold 7.5px Arial';ctx.textBaseline='bottom';
+  ctx.fillText(`OVERLOAD AREA vs ${defNamesTag}`,bx,topPxY-4);
+
+  ctx.restore();
+}
+
+// ── Free men: poorly-marked attackers inside the overload hull ─
+
+// ── Passing triangles (no GK, no CB/SW) ───────────────────────
+function findPassingTriangles(team,maxN){
+  const cands=[];
+  for(let i=1;i<11;i++){
+    const pos=T[team].pl[i].pos;
+    if(pos==='GK'||pos==='CB'||pos==='SW') continue;
+    cands.push(i);
+  }
+  const results=[];
+  for(let ii=0;ii<cands.length-2;ii++)
+  for(let jj=ii+1;jj<cands.length-1;jj++)
+  for(let kk=jj+1;kk<cands.length;kk++){
+    const pi=cands[ii],pj=cands[jj],pk=cands[kk];
+    const a=px[team][pi],b=px[team][pj],c=px[team][pk];
+    const dAB=pitchDist(a,b),dBC=pitchDist(b,c),dAC=pitchDist(a,c);
+    if(Math.max(dAB,dBC,dAC)>0.38) continue;
+    if(Math.min(dAB,dBC,dAC)<0.055) continue;
+    const clearAB=isLaneClear(team,pi,pj);
+    const clearBC=isLaneClear(team,pj,pk);
+    const clearAC=isLaneClear(team,pi,pk);
+    const clearN=(clearAB?1:0)+(clearBC?1:0)+(clearAC?1:0);
+    if(clearN<2) continue;
+    const advX=team===0?Math.max(a.x,b.x,c.x):Math.min(a.x,b.x,c.x);
+    const bypassed=px[1-team].filter(d=>team===0?d.x<advX:d.x>advX).length;
+    const score=clearN*8+bypassed*5+(team===0?advX:1-advX)*12;
+    results.push({pi,pj,pk,clearAB,clearBC,clearAC,score});
+  }
+  results.sort((a,b)=>b.score-a.score);
+  return maxN?results.slice(0,maxN):results;
+}
+
+// ── Passing lanes ──────────────────────────────────────────────
+function findPassingLanes(team,fwdOnly){
+  const lanes=[];
+  for(let i=0;i<11;i++) for(let j=i+1;j<11;j++){
+    const a=px[team][i],b=px[team][j];
+    const isFwd=team===0?b.x>a.x:b.x<a.x;
+    if(fwdOnly&&!isFwd) continue;
+    const d=pitchDist(a,b);
+    if(d<0.07||d>0.48) continue;
+    const clear=isLaneClear(team,i,j);
+    if(!clear&&fwdOnly) continue;
+    lanes.push({i,j,clear});
+  }
+  return lanes;
+}
+
+// ── Main overlay — called every render ────────────────────────
+function drawAnalysisOverlay(){
+  if(!ANA.open&&ANA.toast==='off') return;
+  const team=ANA.atkTeam;
+
+  // Passing Lanes — independent of overload area
+  if(ANA.lanes!=='off'){
+    findPassingLanes(team,ANA.lanes==='fwd').forEach(({i,j,clear})=>{
+      const a=px[team][i],b=px[team][j];
+      ctx.save();
+      ctx.setLineDash([6,5]);
+      ctx.lineWidth=clear?2:1.2;
+      ctx.strokeStyle=clear?'rgba(80,220,130,0.75)':'rgba(220,80,80,0.45)';
+      ctx.beginPath();ctx.moveTo(fx(a.x),fy(a.y));ctx.lineTo(fx(b.x),fy(b.y));ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  // Passing Triangles — independent of overload area
+  if(ANA.triangles!=='off'){
+    const maxN=ANA.triangles==='top3'?3:ANA.triangles==='top5'?5:20;
+    findPassingTriangles(team,maxN).forEach(({pi,pj,pk,clearAB,clearBC,clearAC},idx)=>{
+      const a=px[team][pi],b=px[team][pj],c=px[team][pk];
+      const alpha=Math.max(0.25,0.72-idx*0.08);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(fx(a.x),fy(a.y));ctx.lineTo(fx(b.x),fy(b.y));ctx.lineTo(fx(c.x),fy(c.y));
+      ctx.closePath();
+      ctx.fillStyle=`rgba(255,215,0,${alpha*0.18})`;ctx.fill();
+      [[pi,pj,clearAB],[pj,pk,clearBC],[pi,pk,clearAC]].forEach(([ii,jj,cl])=>{
+        const p1=px[team][ii],p2=px[team][jj];
+        ctx.setLineDash(cl?[]:[5,4]);
+        ctx.lineWidth=cl?2.2:1.4;
+        ctx.strokeStyle=cl?`rgba(255,215,0,${alpha*0.9})`:`rgba(255,160,0,${alpha*0.55})`;
+        ctx.beginPath();ctx.moveTo(fx(p1.x),fy(p1.y));ctx.lineTo(fx(p2.x),fy(p2.y));ctx.stroke();
+      });
+      ctx.restore();
+    });
+  }
+
+  // Overload Area — continuously recalculated from live player positions
+  const overload=detectOverloadArea(team);
+
+  if(ANA.overload==='on'&&overload){
+    drawOverloadArea(team,overload);
+
+  }
+
+  // Auto toast (runs when enabled regardless of overload visual toggle)
+  if(ANA.toast==='on') updateOverloadToast(team,overload);
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+let toastTimer=null, lastToastSig='';
+function updateOverloadToast(team,overload){
+  if(!overload){hideToast();return;}
+  const{atkIn,defIn}=overload;
+  const sig=`${team}:${atkIn.join(',')}|${defIn.join(',')}`;
+  if(sig===lastToastSig) return;
+  lastToastSig=sig;
+  const atkNames=atkIn.map(p=>T[team].pl[p].n).join('  -  ');
+  const defTeam=1-team;
+  const defNames=defIn.map(p=>T[defTeam].pl[p].n).join(' & ');
+  document.getElementById('toast-title').textContent=
+    `⚡ ${T[team].name} overload  (${atkIn.length}v${defIn.length})`;
+  document.getElementById('toast-body').textContent=`${atkNames} vs ${defNames}`;
+  showToast();
+}
+function showToast(){
+  document.getElementById('ana-toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(hideToast,5000);
+}
+function hideToast(){
+  document.getElementById('ana-toast').classList.remove('show');
+  lastToastSig='';
+}
+
+// ── Panel toggle / controls ────────────────────────────────────
+function toggleAnalysisPanel(force){
+  ANA.open = (force!==undefined) ? force : !ANA.open;
+  document.getElementById('ana-panel').classList.toggle('open', ANA.open);
+  const si = document.getElementById('nav-show-analysis-panel');
+  if(si) si.classList.toggle('active', ANA.open);
+  render();
+}
+document.getElementById('nav-show-analysis-panel').addEventListener('click', ()=>toggleAnalysisPanel());
+document.getElementById('ana-close').addEventListener('click', ()=>toggleAnalysisPanel(false));
+
+// ── Sidebar navigation ──────────────────────────────────────────
+(function(){
+  // Positional Analysis item — already the active page
+  document.getElementById('nav-analysis').addEventListener('click',()=>{
+    document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+    document.getElementById('nav-analysis').classList.add('active');
+  });
+
+  // Attacking Patterns — toggle dropdown
+  document.getElementById('nav-atk').addEventListener('click',()=>{
+    const sub=document.getElementById('nav-atk-sub');
+    const chev=document.getElementById('nav-atk-chev');
+    const open=sub.classList.toggle('open');
+    chev.classList.toggle('open',open);
+  });
+
+  // Defensive Patterns — toggle dropdown
+  document.getElementById('nav-def').addEventListener('click',()=>{
+    const sub=document.getElementById('nav-def-sub');
+    const chev=document.getElementById('nav-def-chev');
+    const open=sub.classList.toggle('open');
+    chev.classList.toggle('open',open);
+  });
+
+  // Update formation badge in sidebar widget when dropdowns change
+  function updateSidebarWidget(){
+    const homeForm=document.getElementById('form-home');
+    const awayForm=document.getElementById('form-away');
+    const w=document.querySelector('.tsb-widget');
+    if(!w||!homeForm||!awayForm) return;
+    const spans=w.querySelectorAll('span[style*="font-size:9px;font-weight:400"]');
+    if(spans[0]) spans[0].textContent='  -  '+homeForm.value;
+    if(spans[1]) spans[1].textContent='  -  '+awayForm.value;
+  }
+  document.getElementById('form-home').addEventListener('change',updateSidebarWidget);
+  document.getElementById('form-away').addEventListener('change',updateSidebarWidget);
+})();
+document.getElementById('ana-atk-team').addEventListener('change',e=>{
+  ANA.atkTeam=parseInt(e.target.value);lastToastSig='';render();
+});
+['triangles','lanes','overload','toast'].forEach(feat=>{
+  document.getElementById(`ana-${feat}`).addEventListener('change',e=>{
+    ANA[feat]=e.target.value;
+    if(feat==='toast'&&e.target.value==='off') hideToast();
+    lastToastSig=''; render();
+  });
+});
+
+// ── Panel drag ─────────────────────────────────────────────────
+const anaPanel=document.getElementById('ana-panel');
+const anaPanelHead=document.getElementById('ana-panel-head');
+let panelDrag=null;
+anaPanelHead.addEventListener('mousedown',e=>{
+  if(e.target.id==='ana-close') return;
+  const rect=anaPanel.getBoundingClientRect();
+  anaPanel.style.right='auto';
+  anaPanel.style.left=rect.left+'px';
+  anaPanel.style.top=rect.top+'px';
+  panelDrag={offX:e.clientX-rect.left,offY:e.clientY-rect.top};
+  e.stopPropagation();e.preventDefault();
+});
+document.addEventListener('mousemove',e=>{
+  if(!panelDrag) return;
+  anaPanel.style.left=Math.max(4,Math.min(window.innerWidth-anaPanel.offsetWidth-4,e.clientX-panelDrag.offX))+'px';
+  anaPanel.style.top=Math.max(4,Math.min(window.innerHeight-anaPanel.offsetHeight-4,e.clientY-panelDrag.offY))+'px';
+});
+document.addEventListener('mouseup',()=>{panelDrag=null;});
+
+// ── Render loop ────────────────────────────────────────────────
+function loop(){if(drag||ANA.open) render(); requestAnimationFrame(loop);}
+
+buildFormationSelects();
+buildSquad(T[0],'squad-home');
+buildSquad(T[1],'squad-away');
+resetBoth();
+render();
+requestAnimationFrame(loop);
+</script>
+
+<script>
+// ==================== 4-3-3 CENTRAL ATTACK — 6 PATTERNS ====================
+(function(){
+'use strict';
+const FW=840,FH=540,PAD=28,PW=784,PH=484;
+function gx(n){return PAD+n*PW;} function gy(n){return PAD+n*PH;}
+
+const ATK_LBL=['GK','LB','LCB','RCB','RB','DM','LCM','RCM','LW','ST','RW'];
+const DEF_LBL=['GK','LB','LCB','RCB','RB','LM','LCM','RCM','RM','LS','RS'];
+
+// ─── 6 Tactical Patterns ──────────────────────────────────────────────────────
+// ATK: 0GK 1LB 2LCB 3RCB 4RB 5DM 6LCM 7RCM 8LW 9ST 10RW
+// DEF: 0GK 1LB 2LCB 3RCB 4RB 5LM 6LCM 7RCM 8RM 9LS 10RS
+// x: 0=own goal â†’ 1=opp goal   y: 0=top â†’ 1=bottom
+
+const PATTERNS_CENTRAL=[
+
+// ── Pattern 1: Vertical Line Break ────────────────────────────────────────────
+{name:'Pattern 1 — Vertical Line Break',
+ objective:'Break defensive midfield line with vertical pass',
+ total:9.5, freeze:7.5,
+ phases:[
+  {t:0,   step:'Step 1',label:'CB builds out — DM scans half-space'},
+  {t:1.2, step:'Step 2',label:'LCM checks; RCM holds high'},
+  {t:2.6, step:'Step 3',label:'DM plays vertical through midfield'},
+  {t:3.9, step:'Step 4',label:'RCM lays off — ST spins in behind'},
+  {t:5.1, step:'Step 5',label:'LCM receives — drives at goal'},
+  {t:6.5, step:'Step 6',label:'Through ball / shot on goal'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.18,0.62],
+   atk:[[0.05,0.50],[0.40,0.84],[0.18,0.62],[0.18,0.38],[0.40,0.16],[0.42,0.50],[0.52,0.70],[0.52,0.30],[0.72,0.86],[0.76,0.50],[0.72,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.28,0.62],[0.28,0.38]]},
+  {t:1.2,ball:[0.42,0.50],
+   atk:[[0.05,0.50],[0.44,0.84],[0.18,0.62],[0.18,0.38],[0.44,0.16],[0.42,0.50],[0.55,0.68],[0.56,0.30],[0.74,0.86],[0.76,0.50],[0.74,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.64,0.80],[0.62,0.62],[0.62,0.38],[0.64,0.18],[0.28,0.60],[0.28,0.40]]},
+  {t:2.6,ball:[0.42,0.50],
+   atk:[[0.05,0.50],[0.50,0.84],[0.18,0.64],[0.18,0.36],[0.50,0.16],[0.43,0.50],[0.58,0.72],[0.64,0.32],[0.76,0.86],[0.76,0.50],[0.76,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.65,0.80],[0.63,0.62],[0.64,0.38],[0.65,0.18],[0.28,0.58],[0.28,0.40]]},
+  {t:3.9,ball:[0.64,0.32],
+   atk:[[0.05,0.50],[0.56,0.84],[0.18,0.66],[0.18,0.36],[0.56,0.16],[0.44,0.50],[0.62,0.70],[0.64,0.32],[0.78,0.84],[0.76,0.46],[0.78,0.14]],
+   def:[[0.94,0.50],[0.80,0.82],[0.84,0.64],[0.84,0.38],[0.80,0.18],[0.66,0.80],[0.65,0.60],[0.66,0.34],[0.66,0.18],[0.28,0.56],[0.28,0.38]]},
+  {t:5.1,ball:[0.72,0.56],
+   atk:[[0.05,0.50],[0.62,0.84],[0.20,0.68],[0.20,0.36],[0.62,0.16],[0.46,0.52],[0.72,0.56],[0.66,0.30],[0.80,0.82],[0.78,0.44],[0.80,0.14]],
+   def:[[0.94,0.50],[0.82,0.82],[0.86,0.64],[0.86,0.38],[0.82,0.20],[0.70,0.80],[0.70,0.58],[0.70,0.36],[0.70,0.18],[0.28,0.56],[0.28,0.40]]},
+  {t:6.5,ball:[0.86,0.50],
+   atk:[[0.05,0.50],[0.70,0.82],[0.22,0.70],[0.22,0.36],[0.68,0.18],[0.48,0.54],[0.86,0.50],[0.68,0.28],[0.82,0.76],[0.84,0.40],[0.80,0.16]],
+   def:[[0.94,0.50],[0.86,0.84],[0.88,0.66],[0.88,0.38],[0.86,0.18],[0.76,0.80],[0.80,0.64],[0.80,0.36],[0.76,0.18],[0.30,0.56],[0.30,0.36]]},
+  {t:7.5,ball:[0.97,0.46],
+   atk:[[0.05,0.50],[0.74,0.80],[0.22,0.70],[0.22,0.36],[0.72,0.18],[0.50,0.54],[0.88,0.50],[0.70,0.28],[0.84,0.74],[0.87,0.38],[0.82,0.16]],
+   def:[[0.95,0.50],[0.88,0.84],[0.89,0.66],[0.89,0.36],[0.88,0.18],[0.80,0.80],[0.84,0.64],[0.84,0.34],[0.80,0.18],[0.30,0.54],[0.30,0.36]]},
+ ],
+ passes:[
+  {t0:0.10,t1:1.20,fi:2,ti:5,col:'rgba(140,220,255,1)'},
+  {t0:2.70,t1:3.90,fi:5,ti:7,col:'rgba(80,210,255,1)'},
+  {t0:4.00,t1:5.10,fi:7,ti:6,col:'rgba(140,220,255,1)'},
+  {t0:6.60,t1:7.50,fi:6,ti:9,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.80,t1:3.70,pi:7,col:'rgba(120,210,255,1)'},
+  {t0:3.20,t1:5.10,pi:6,col:'rgba(0,255,160,1)'},
+  {t0:5.10,t1:6.50,pi:6,col:'rgba(255,215,0,1)'},
+  {t0:3.50,t1:6.20,pi:9,col:'rgba(255,120,0,1)'},
+  {t0:3.00,t1:6.00,pi:8,col:'rgba(255,80,80,.7)'},
+  {t0:3.00,t1:6.00,pi:10,col:'rgba(255,160,60,.7)'},
+ ]},
+
+// ── Pattern 2: Third-Man Combination ─────────────────────────────────────────
+{name:'Pattern 2 — Third-Man Combination',
+ objective:'Third-man run exploits defensive shape',
+ total:9.0, freeze:7.5,
+ phases:[
+  {t:0,   step:'Step 1',label:'DM receives — scans forward'},
+  {t:1.5, step:'Step 2',label:'LCM checks to receive layoff'},
+  {t:2.8, step:'Step 3',label:'LCM lays off first time to ST'},
+  {t:4.0, step:'Step 4',label:'ST holds — LW & RW attack box'},
+  {t:5.2, step:'Step 5',label:'RCM third-man run in behind'},
+  {t:6.2, step:'Step 6',label:'ST plays through — finish'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.40,0.50],
+   atk:[[0.05,0.50],[0.38,0.84],[0.18,0.62],[0.18,0.38],[0.38,0.16],[0.40,0.50],[0.52,0.72],[0.52,0.28],[0.72,0.86],[0.74,0.50],[0.72,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.28,0.62],[0.28,0.38]]},
+  {t:1.5,ball:[0.53,0.70],
+   atk:[[0.05,0.50],[0.42,0.84],[0.18,0.62],[0.18,0.38],[0.42,0.16],[0.40,0.50],[0.53,0.70],[0.55,0.28],[0.74,0.86],[0.74,0.50],[0.74,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.64,0.80],[0.62,0.62],[0.62,0.38],[0.64,0.18],[0.30,0.62],[0.30,0.38]]},
+  {t:2.8,ball:[0.74,0.50],
+   atk:[[0.05,0.50],[0.48,0.84],[0.18,0.62],[0.18,0.38],[0.48,0.16],[0.41,0.50],[0.55,0.68],[0.60,0.28],[0.76,0.86],[0.74,0.50],[0.76,0.14]],
+   def:[[0.94,0.50],[0.80,0.82],[0.84,0.64],[0.84,0.36],[0.80,0.18],[0.65,0.78],[0.64,0.60],[0.64,0.36],[0.65,0.18],[0.32,0.60],[0.32,0.38]]},
+  {t:4.0,ball:[0.74,0.50],
+   atk:[[0.05,0.50],[0.54,0.84],[0.20,0.64],[0.20,0.36],[0.54,0.16],[0.43,0.50],[0.58,0.66],[0.66,0.28],[0.78,0.84],[0.74,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.82,0.82],[0.86,0.64],[0.86,0.36],[0.82,0.18],[0.68,0.78],[0.68,0.60],[0.68,0.36],[0.68,0.18],[0.34,0.60],[0.34,0.38]]},
+  {t:5.2,ball:[0.80,0.38],
+   atk:[[0.05,0.50],[0.62,0.84],[0.20,0.66],[0.20,0.36],[0.60,0.16],[0.45,0.52],[0.60,0.64],[0.80,0.38],[0.80,0.80],[0.76,0.48],[0.80,0.16]],
+   def:[[0.94,0.50],[0.84,0.82],[0.88,0.64],[0.88,0.36],[0.84,0.18],[0.72,0.78],[0.74,0.60],[0.72,0.36],[0.72,0.18],[0.36,0.58],[0.36,0.36]]},
+  {t:6.2,ball:[0.96,0.40],
+   atk:[[0.05,0.50],[0.70,0.82],[0.22,0.68],[0.22,0.36],[0.68,0.18],[0.47,0.52],[0.62,0.62],[0.86,0.44],[0.82,0.76],[0.78,0.46],[0.82,0.18]],
+   def:[[0.94,0.50],[0.88,0.82],[0.90,0.64],[0.90,0.36],[0.88,0.18],[0.78,0.78],[0.80,0.60],[0.78,0.34],[0.78,0.18],[0.38,0.56],[0.38,0.34]]},
+  {t:7.5,ball:[0.97,0.40],
+   atk:[[0.05,0.50],[0.72,0.80],[0.22,0.68],[0.22,0.36],[0.70,0.18],[0.48,0.52],[0.64,0.62],[0.87,0.44],[0.83,0.74],[0.80,0.44],[0.83,0.18]],
+   def:[[0.94,0.50],[0.88,0.82],[0.90,0.64],[0.90,0.36],[0.88,0.18],[0.80,0.78],[0.82,0.60],[0.80,0.34],[0.80,0.18],[0.38,0.56],[0.38,0.34]]},
+ ],
+ passes:[
+  {t0:0.10,t1:1.50,fi:5,ti:6,col:'rgba(140,220,255,1)'},
+  {t0:1.60,t1:2.80,fi:6,ti:9,col:'rgba(80,210,255,1)'},
+  {t0:5.30,t1:6.20,fi:9,ti:7,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.20,t1:2.60,pi:6,col:'rgba(120,210,255,1)'},
+  {t0:2.80,t1:5.20,pi:7,col:'rgba(0,255,160,1)'},
+  {t0:3.50,t1:5.20,pi:8,col:'rgba(255,120,60,1)'},
+  {t0:3.50,t1:5.20,pi:10,col:'rgba(255,180,0,1)'},
+ ]},
+
+// ── Pattern 3: False Nine ─────────────────────────────────────────────────────
+{name:'Pattern 3 — False Nine',
+ objective:'False 9 drop creates space for midfield runner',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Step 1',label:'4-3-3 initial shape — ball at RCB'},
+  {t:1.0, step:'Step 2',label:'ST drops into midfield'},
+  {t:2.2, step:'Step 3',label:'CB steps out — space opens in behind'},
+  {t:3.4, step:'Step 4',label:'LCM immediately runs beyond'},
+  {t:4.6, step:'Step 5',label:'Ball played into ST — lays off'},
+  {t:5.8, step:'Step 6',label:'LCM receives in space — finishes'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.18,0.38],
+   atk:[[0.05,0.50],[0.38,0.84],[0.18,0.62],[0.18,0.38],[0.38,0.16],[0.42,0.50],[0.55,0.72],[0.55,0.28],[0.72,0.86],[0.76,0.50],[0.72,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.62],[0.82,0.38],[0.78,0.18],[0.62,0.82],[0.60,0.62],[0.60,0.38],[0.62,0.18],[0.28,0.62],[0.28,0.38]]},
+  {t:1.0,ball:[0.42,0.50],
+   atk:[[0.05,0.50],[0.40,0.84],[0.18,0.62],[0.18,0.38],[0.40,0.16],[0.42,0.50],[0.56,0.72],[0.56,0.28],[0.73,0.86],[0.62,0.50],[0.73,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.62],[0.82,0.38],[0.78,0.18],[0.63,0.82],[0.61,0.62],[0.61,0.38],[0.63,0.18],[0.30,0.62],[0.30,0.38]]},
+  {t:2.2,ball:[0.42,0.50],
+   atk:[[0.05,0.50],[0.44,0.84],[0.18,0.62],[0.18,0.38],[0.44,0.16],[0.44,0.50],[0.58,0.70],[0.58,0.30],[0.75,0.86],[0.58,0.50],[0.75,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.62],[0.76,0.38],[0.78,0.18],[0.64,0.82],[0.62,0.62],[0.62,0.38],[0.64,0.18],[0.32,0.58],[0.32,0.40]]},
+  {t:3.4,ball:[0.58,0.50],
+   atk:[[0.05,0.50],[0.48,0.84],[0.18,0.62],[0.18,0.38],[0.48,0.16],[0.44,0.50],[0.65,0.68],[0.60,0.30],[0.76,0.84],[0.58,0.50],[0.76,0.14]],
+   def:[[0.94,0.50],[0.80,0.82],[0.82,0.62],[0.72,0.38],[0.80,0.18],[0.65,0.82],[0.64,0.60],[0.64,0.38],[0.65,0.18],[0.34,0.56],[0.34,0.40]]},
+  {t:4.6,ball:[0.58,0.50],
+   atk:[[0.05,0.50],[0.52,0.84],[0.20,0.62],[0.20,0.38],[0.52,0.16],[0.45,0.50],[0.72,0.60],[0.62,0.30],[0.78,0.84],[0.58,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.82,0.82],[0.84,0.62],[0.70,0.38],[0.82,0.18],[0.68,0.82],[0.66,0.58],[0.66,0.38],[0.68,0.18],[0.36,0.54],[0.36,0.40]]},
+  {t:5.8,ball:[0.72,0.50],
+   atk:[[0.05,0.50],[0.58,0.84],[0.20,0.62],[0.20,0.38],[0.58,0.16],[0.46,0.52],[0.84,0.50],[0.64,0.28],[0.80,0.80],[0.62,0.50],[0.80,0.14]],
+   def:[[0.94,0.50],[0.84,0.82],[0.86,0.62],[0.68,0.40],[0.84,0.18],[0.72,0.82],[0.72,0.58],[0.72,0.36],[0.72,0.18],[0.38,0.52],[0.38,0.38]]},
+  {t:7.0,ball:[0.96,0.46],
+   atk:[[0.05,0.50],[0.64,0.82],[0.22,0.62],[0.22,0.38],[0.64,0.18],[0.48,0.52],[0.88,0.48],[0.66,0.28],[0.82,0.78],[0.65,0.50],[0.82,0.16]],
+   def:[[0.95,0.50],[0.86,0.82],[0.88,0.62],[0.68,0.40],[0.86,0.18],[0.78,0.82],[0.78,0.58],[0.78,0.36],[0.78,0.18],[0.40,0.52],[0.40,0.38]]},
+  {t:8.0,ball:[0.97,0.46],
+   atk:[[0.05,0.50],[0.66,0.82],[0.22,0.62],[0.22,0.38],[0.66,0.18],[0.48,0.52],[0.89,0.48],[0.66,0.28],[0.82,0.78],[0.66,0.50],[0.82,0.16]],
+   def:[[0.95,0.50],[0.87,0.82],[0.88,0.62],[0.68,0.40],[0.87,0.18],[0.79,0.82],[0.79,0.58],[0.79,0.36],[0.79,0.18],[0.40,0.52],[0.40,0.38]]},
+ ],
+ passes:[
+  {t0:0.10,t1:1.00,fi:3,ti:5,col:'rgba(140,220,255,1)'},
+  {t0:1.10,t1:2.20,fi:5,ti:9,col:'rgba(80,210,255,1)'},
+  {t0:4.70,t1:5.80,fi:5,ti:9,col:'rgba(80,210,255,1)'},
+  {t0:5.90,t1:7.00,fi:9,ti:6,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.00,t1:2.80,pi:9,col:'rgba(255,180,0,1)'},
+  {t0:2.40,t1:4.60,pi:6,col:'rgba(0,255,160,1)'},
+  {t0:2.00,t1:4.00,pi:8,col:'rgba(255,120,60,0.7)'},
+  {t0:2.00,t1:4.00,pi:10,col:'rgba(255,180,80,0.7)'},
+ ]},
+
+// ── Pattern 4: Half-Space Attack ──────────────────────────────────────────────
+{name:'Pattern 4 — Half-Space Attack',
+ objective:'Occupy half-space to create overload near box',
+ total:9.0, freeze:7.5,
+ phases:[
+  {t:0,   step:'Step 1',label:'LCM starts inside left half-space'},
+  {t:1.2, step:'Step 2',label:'DM passes into LCM in half-space'},
+  {t:2.4, step:'Step 3',label:'ST pins centre-backs — holds line'},
+  {t:3.6, step:'Step 4',label:'LW makes diagonal run inside'},
+  {t:4.8, step:'Step 5',label:'RCM arrives at edge of box'},
+  {t:6.0, step:'Step 6',label:'Through ball or cut-back — finish'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.42,0.50],
+   atk:[[0.05,0.50],[0.40,0.84],[0.18,0.62],[0.18,0.38],[0.40,0.16],[0.42,0.50],[0.62,0.72],[0.55,0.28],[0.72,0.86],[0.76,0.50],[0.72,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.28,0.62],[0.28,0.38]]},
+  {t:1.2,ball:[0.62,0.72],
+   atk:[[0.05,0.50],[0.44,0.84],[0.18,0.64],[0.18,0.38],[0.44,0.16],[0.42,0.50],[0.62,0.72],[0.58,0.28],[0.74,0.86],[0.77,0.50],[0.74,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.64,0.80],[0.62,0.64],[0.62,0.36],[0.64,0.18],[0.30,0.60],[0.30,0.38]]},
+  {t:2.4,ball:[0.66,0.70],
+   atk:[[0.05,0.50],[0.48,0.84],[0.18,0.64],[0.18,0.38],[0.48,0.16],[0.44,0.52],[0.66,0.70],[0.62,0.28],[0.76,0.84],[0.77,0.48],[0.76,0.14]],
+   def:[[0.94,0.50],[0.80,0.82],[0.84,0.64],[0.84,0.36],[0.80,0.18],[0.66,0.80],[0.64,0.64],[0.64,0.36],[0.66,0.18],[0.32,0.58],[0.32,0.38]]},
+  {t:3.6,ball:[0.74,0.66],
+   atk:[[0.05,0.50],[0.54,0.84],[0.20,0.66],[0.20,0.38],[0.54,0.16],[0.46,0.52],[0.74,0.66],[0.66,0.28],[0.78,0.78],[0.78,0.46],[0.78,0.16]],
+   def:[[0.94,0.50],[0.82,0.82],[0.86,0.64],[0.86,0.36],[0.82,0.18],[0.70,0.80],[0.68,0.64],[0.68,0.36],[0.70,0.18],[0.34,0.56],[0.34,0.36]]},
+  {t:4.8,ball:[0.80,0.60],
+   atk:[[0.05,0.50],[0.60,0.84],[0.20,0.66],[0.20,0.38],[0.60,0.16],[0.48,0.52],[0.80,0.60],[0.80,0.36],[0.80,0.72],[0.78,0.44],[0.80,0.18]],
+   def:[[0.94,0.50],[0.84,0.82],[0.88,0.64],[0.88,0.36],[0.84,0.18],[0.74,0.80],[0.72,0.64],[0.72,0.36],[0.74,0.18],[0.36,0.54],[0.36,0.34]]},
+  {t:6.0,ball:[0.92,0.50],
+   atk:[[0.05,0.50],[0.68,0.82],[0.22,0.68],[0.22,0.38],[0.66,0.18],[0.50,0.54],[0.84,0.58],[0.85,0.42],[0.84,0.68],[0.80,0.42],[0.82,0.20]],
+   def:[[0.94,0.50],[0.86,0.82],[0.90,0.64],[0.90,0.36],[0.86,0.18],[0.80,0.80],[0.80,0.64],[0.80,0.36],[0.80,0.18],[0.38,0.52],[0.38,0.32]]},
+  {t:7.5,ball:[0.97,0.46],
+   atk:[[0.05,0.50],[0.72,0.82],[0.22,0.68],[0.22,0.38],[0.70,0.18],[0.52,0.54],[0.86,0.56],[0.87,0.44],[0.86,0.66],[0.82,0.42],[0.83,0.20]],
+   def:[[0.95,0.50],[0.88,0.82],[0.90,0.64],[0.90,0.36],[0.88,0.18],[0.82,0.80],[0.82,0.64],[0.82,0.36],[0.82,0.18],[0.38,0.52],[0.38,0.32]]},
+ ],
+ passes:[
+  {t0:0.10,t1:1.20,fi:5,ti:6,col:'rgba(140,220,255,1)'},
+  {t0:4.90,t1:6.00,fi:6,ti:7,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.50,t1:3.40,pi:8,col:'rgba(255,120,60,1)'},
+  {t0:2.80,t1:4.80,pi:7,col:'rgba(0,255,160,1)'},
+  {t0:2.00,t1:4.60,pi:9,col:'rgba(255,215,0,1)'},
+  {t0:4.80,t1:6.00,pi:8,col:'rgba(255,120,60,0.8)'},
+  {t0:1.20,t1:2.40,pi:6,col:'rgba(80,210,255,0.7)'},
+ ]},
+
+// ── Pattern 5: Box Midfield ───────────────────────────────────────────────────
+{name:'Pattern 5 — Box Midfield',
+ objective:'One-touch rotations in midfield box create breakthrough',
+ total:10.0, freeze:8.5,
+ phases:[
+  {t:0,   step:'Step 1',label:'Box shape — DM, LCM, RCM, ST'},
+  {t:1.5, step:'Step 2',label:'DM â†’ LCM — one-touch'},
+  {t:2.8, step:'Step 3',label:'LCM â†’ ST — first time'},
+  {t:4.0, step:'Step 4',label:'ST lays back to RCM'},
+  {t:5.2, step:'Step 5',label:'RCM breaks beyond — receives'},
+  {t:6.5, step:'Step 6',label:'RCM finishes inside penalty area'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.42,0.50],
+   atk:[[0.05,0.50],[0.40,0.84],[0.18,0.62],[0.18,0.38],[0.40,0.16],[0.42,0.50],[0.56,0.68],[0.56,0.32],[0.72,0.86],[0.68,0.50],[0.72,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.28,0.64],[0.28,0.36]]},
+  {t:1.5,ball:[0.56,0.68],
+   atk:[[0.05,0.50],[0.42,0.84],[0.18,0.62],[0.18,0.38],[0.42,0.16],[0.42,0.50],[0.56,0.68],[0.58,0.32],[0.74,0.86],[0.68,0.50],[0.74,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.64,0.82],[0.62,0.64],[0.62,0.36],[0.64,0.18],[0.30,0.62],[0.30,0.36]]},
+  {t:2.8,ball:[0.68,0.50],
+   atk:[[0.05,0.50],[0.46,0.84],[0.18,0.62],[0.18,0.38],[0.46,0.16],[0.44,0.50],[0.58,0.66],[0.60,0.32],[0.76,0.86],[0.68,0.50],[0.76,0.14]],
+   def:[[0.94,0.50],[0.80,0.82],[0.84,0.64],[0.84,0.36],[0.80,0.18],[0.66,0.82],[0.64,0.64],[0.64,0.36],[0.66,0.18],[0.32,0.60],[0.32,0.36]]},
+  {t:4.0,ball:[0.60,0.32],
+   atk:[[0.05,0.50],[0.50,0.84],[0.20,0.64],[0.20,0.38],[0.50,0.16],[0.46,0.52],[0.60,0.64],[0.60,0.32],[0.78,0.84],[0.70,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.82,0.82],[0.86,0.64],[0.86,0.36],[0.82,0.18],[0.68,0.82],[0.66,0.64],[0.68,0.36],[0.68,0.18],[0.34,0.58],[0.34,0.34]]},
+  {t:5.2,ball:[0.80,0.32],
+   atk:[[0.05,0.50],[0.58,0.84],[0.20,0.64],[0.20,0.38],[0.58,0.16],[0.48,0.52],[0.62,0.62],[0.80,0.32],[0.80,0.82],[0.72,0.48],[0.80,0.16]],
+   def:[[0.94,0.50],[0.84,0.82],[0.88,0.64],[0.88,0.36],[0.84,0.18],[0.72,0.82],[0.70,0.64],[0.72,0.36],[0.72,0.18],[0.36,0.56],[0.36,0.32]]},
+  {t:6.5,ball:[0.88,0.44],
+   atk:[[0.05,0.50],[0.66,0.82],[0.22,0.66],[0.22,0.38],[0.64,0.18],[0.50,0.54],[0.64,0.60],[0.88,0.44],[0.82,0.78],[0.74,0.46],[0.82,0.18]],
+   def:[[0.94,0.50],[0.86,0.82],[0.90,0.64],[0.90,0.36],[0.86,0.18],[0.78,0.82],[0.76,0.64],[0.78,0.36],[0.78,0.18],[0.38,0.54],[0.38,0.30]]},
+  {t:8.5,ball:[0.97,0.42],
+   atk:[[0.05,0.50],[0.70,0.82],[0.22,0.66],[0.22,0.38],[0.68,0.18],[0.52,0.54],[0.66,0.60],[0.90,0.44],[0.84,0.76],[0.76,0.44],[0.84,0.18]],
+   def:[[0.95,0.50],[0.88,0.82],[0.90,0.64],[0.90,0.36],[0.88,0.18],[0.80,0.82],[0.80,0.64],[0.80,0.36],[0.80,0.18],[0.38,0.54],[0.38,0.30]]},
+ ],
+ passes:[
+  {t0:0.10,t1:1.50,fi:5,ti:6,col:'rgba(140,220,255,1)'},
+  {t0:1.60,t1:2.80,fi:6,ti:9,col:'rgba(80,210,255,1)'},
+  {t0:2.90,t1:4.00,fi:9,ti:7,col:'rgba(140,220,255,1)'},
+  {t0:4.10,t1:5.20,fi:7,ti:7,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:2.50,t1:4.00,pi:7,col:'rgba(0,255,160,1)'},
+  {t0:4.00,t1:5.20,pi:7,col:'rgba(255,215,0,1)'},
+  {t0:2.00,t1:5.00,pi:8,col:'rgba(255,120,60,0.7)'},
+  {t0:2.00,t1:5.00,pi:10,col:'rgba(255,180,80,0.7)'},
+ ]},
+
+// ── Pattern 6: Direct Central Attack ──────────────────────────────────────────
+{name:'Pattern 6 — Direct Central Attack',
+ objective:'Direct ball to ST — quick lay-off, first-time finish',
+ total:9.0, freeze:7.5,
+ phases:[
+  {t:0,   step:'Step 1',label:'RCB plays direct ball to ST'},
+  {t:1.5, step:'Step 2',label:'ST shields under CB pressure'},
+  {t:2.8, step:'Step 3',label:'LCM & RCM sprint forward'},
+  {t:4.0, step:'Step 4',label:'LW & RW narrow the box'},
+  {t:5.2, step:'Step 5',label:'ST lays off — midfielder receives'},
+  {t:6.2, step:'Step 6',label:'First-time shot — finish'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.20,0.38],
+   atk:[[0.05,0.50],[0.38,0.84],[0.18,0.62],[0.20,0.38],[0.38,0.16],[0.42,0.50],[0.54,0.70],[0.54,0.30],[0.72,0.86],[0.76,0.50],[0.72,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.28,0.62],[0.28,0.38]]},
+  {t:1.5,ball:[0.76,0.50],
+   atk:[[0.05,0.50],[0.40,0.84],[0.20,0.62],[0.20,0.38],[0.40,0.16],[0.44,0.50],[0.55,0.68],[0.55,0.32],[0.73,0.84],[0.76,0.50],[0.74,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.64,0.82],[0.62,0.64],[0.62,0.36],[0.64,0.18],[0.30,0.62],[0.30,0.38]]},
+  {t:2.8,ball:[0.76,0.50],
+   atk:[[0.05,0.50],[0.44,0.84],[0.20,0.62],[0.20,0.38],[0.44,0.16],[0.45,0.52],[0.60,0.66],[0.62,0.30],[0.75,0.84],[0.76,0.50],[0.76,0.14]],
+   def:[[0.94,0.50],[0.80,0.82],[0.84,0.64],[0.84,0.36],[0.80,0.18],[0.66,0.82],[0.64,0.64],[0.64,0.36],[0.66,0.18],[0.32,0.62],[0.32,0.38]]},
+  {t:4.0,ball:[0.76,0.50],
+   atk:[[0.05,0.50],[0.50,0.84],[0.20,0.64],[0.20,0.38],[0.50,0.16],[0.46,0.52],[0.68,0.62],[0.68,0.32],[0.77,0.80],[0.76,0.50],[0.77,0.16]],
+   def:[[0.94,0.50],[0.82,0.82],[0.86,0.64],[0.86,0.36],[0.82,0.18],[0.70,0.82],[0.68,0.64],[0.68,0.36],[0.70,0.18],[0.34,0.60],[0.34,0.36]]},
+  {t:5.2,ball:[0.70,0.34],
+   atk:[[0.05,0.50],[0.56,0.84],[0.20,0.64],[0.20,0.38],[0.56,0.16],[0.48,0.52],[0.76,0.56],[0.70,0.34],[0.79,0.78],[0.78,0.50],[0.79,0.18]],
+   def:[[0.94,0.50],[0.84,0.82],[0.88,0.64],[0.88,0.36],[0.84,0.18],[0.74,0.82],[0.72,0.64],[0.72,0.36],[0.74,0.18],[0.36,0.58],[0.36,0.34]]},
+  {t:6.2,ball:[0.94,0.44],
+   atk:[[0.05,0.50],[0.64,0.82],[0.22,0.64],[0.22,0.38],[0.64,0.18],[0.50,0.52],[0.82,0.52],[0.84,0.44],[0.82,0.76],[0.80,0.48],[0.82,0.20]],
+   def:[[0.94,0.50],[0.86,0.82],[0.90,0.64],[0.90,0.36],[0.86,0.18],[0.80,0.82],[0.80,0.64],[0.80,0.36],[0.80,0.18],[0.38,0.54],[0.38,0.30]]},
+  {t:7.5,ball:[0.97,0.44],
+   atk:[[0.05,0.50],[0.68,0.82],[0.22,0.64],[0.22,0.38],[0.68,0.18],[0.52,0.52],[0.84,0.52],[0.86,0.44],[0.83,0.74],[0.82,0.48],[0.83,0.20]],
+   def:[[0.95,0.50],[0.88,0.82],[0.90,0.64],[0.90,0.36],[0.88,0.18],[0.82,0.82],[0.82,0.64],[0.82,0.36],[0.82,0.18],[0.38,0.54],[0.38,0.30]]},
+ ],
+ passes:[
+  {t0:0.10,t1:1.50,fi:3,ti:9,col:'rgba(255,215,0,1)'},
+  {t0:5.30,t1:6.20,fi:9,ti:7,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.80,t1:4.00,pi:6,col:'rgba(120,210,255,1)'},
+  {t0:1.80,t1:4.00,pi:7,col:'rgba(0,255,160,1)'},
+  {t0:2.50,t1:5.00,pi:8,col:'rgba(255,120,60,0.7)'},
+  {t0:2.50,t1:5.00,pi:10,col:'rgba(255,180,80,0.7)'},
+  {t0:5.00,t1:6.20,pi:7,col:'rgba(255,215,0,1)'},
+ ]},
+
+]; // end PATTERNS_CENTRAL
+
+// ── Combination Crossing Attack (Right Side) ────────────────────────────────────────
+// Manipulate defense â†’ create angle â†’ overload wide zone â†’ deliver cross into pre-built box
+const PATTERNS_CROSSING=[
+
+{name:'Combination Crossing Attack (Right Side)',
+ objective:'Manipulate defense, create angle, overload wide zone, deliver cross into the box',
+ total:10.0, freeze:8.0,
+ phases:[
+  {t:0,   step:'Step 1',label:'Wide triangle forms — RW pins LB, RB & RCM connect'},
+  {t:1.2, step:'Step 2',label:'RB â†’ RCM — RCM drops between the lines'},
+  {t:2.4, step:'Step 3',label:'RCM â†’ RW bounce — defense shifts, space opens behind RB'},
+  {t:3.6, step:'Step 4',label:'RW holds — RB overlaps into the space behind'},
+  {t:4.8, step:'Step 5',label:'RB reaches byline — box pre-loaded for the cross'},
+  {t:6.0, step:'Step 6',label:'Cross delivered into a disorganized back line'},
+  {t:8.0, step:'Step 7',label:'Attackers arrive dynamically — shot on goal'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.34,0.18],
+   atk:[[0.05,0.50],[0.18,0.82],[0.18,0.62],[0.18,0.38],[0.34,0.18],[0.42,0.50],[0.50,0.68],[0.50,0.30],[0.70,0.84],[0.74,0.50],[0.76,0.12]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.64,0.20],[0.28,0.62],[0.28,0.38]]},
+  {t:1.2,ball:[0.48,0.34],
+   atk:[[0.05,0.50],[0.20,0.82],[0.18,0.62],[0.18,0.38],[0.40,0.16],[0.42,0.50],[0.50,0.68],[0.48,0.34],[0.72,0.84],[0.74,0.50],[0.78,0.11]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.76,0.20],[0.62,0.80],[0.60,0.62],[0.58,0.38],[0.62,0.22],[0.30,0.60],[0.30,0.38]]},
+  {t:2.4,ball:[0.80,0.12],
+   atk:[[0.05,0.50],[0.22,0.80],[0.20,0.62],[0.20,0.38],[0.46,0.18],[0.44,0.50],[0.52,0.66],[0.56,0.32],[0.74,0.82],[0.76,0.48],[0.80,0.12]],
+   def:[[0.94,0.50],[0.80,0.80],[0.84,0.64],[0.84,0.38],[0.74,0.24],[0.66,0.76],[0.62,0.60],[0.58,0.40],[0.60,0.26],[0.32,0.58],[0.32,0.38]]},
+  {t:3.6,ball:[0.80,0.14],
+   atk:[[0.05,0.50],[0.24,0.78],[0.22,0.62],[0.22,0.38],[0.66,0.20],[0.46,0.50],[0.54,0.62],[0.62,0.34],[0.76,0.80],[0.78,0.46],[0.78,0.20]],
+   def:[[0.94,0.50],[0.82,0.78],[0.86,0.64],[0.86,0.38],[0.72,0.30],[0.70,0.72],[0.64,0.58],[0.60,0.42],[0.58,0.30],[0.34,0.56],[0.34,0.38]]},
+  {t:4.8,ball:[0.92,0.16],
+   atk:[[0.05,0.50],[0.26,0.76],[0.24,0.62],[0.24,0.40],[0.92,0.16],[0.48,0.50],[0.78,0.50],[0.66,0.36],[0.84,0.68],[0.84,0.40],[0.78,0.24]],
+   def:[[0.94,0.50],[0.84,0.76],[0.88,0.62],[0.88,0.40],[0.86,0.20],[0.74,0.68],[0.70,0.54],[0.66,0.44],[0.62,0.34],[0.36,0.54],[0.36,0.38]]},
+  {t:6.0,ball:[0.87,0.40],
+   atk:[[0.05,0.50],[0.28,0.74],[0.26,0.62],[0.26,0.42],[0.90,0.18],[0.50,0.50],[0.82,0.50],[0.68,0.38],[0.86,0.64],[0.86,0.42],[0.80,0.26]],
+   def:[[0.94,0.50],[0.82,0.72],[0.86,0.56],[0.84,0.42],[0.88,0.20],[0.78,0.66],[0.74,0.50],[0.70,0.40],[0.66,0.32],[0.38,0.54],[0.38,0.38]]},
+  {t:8.0,ball:[0.97,0.46],
+   atk:[[0.05,0.50],[0.30,0.74],[0.28,0.62],[0.28,0.42],[0.88,0.20],[0.52,0.50],[0.84,0.50],[0.85,0.62],[0.87,0.62],[0.88,0.44],[0.82,0.28]],
+   def:[[0.95,0.50],[0.80,0.72],[0.84,0.56],[0.84,0.44],[0.86,0.22],[0.80,0.64],[0.78,0.50],[0.74,0.40],[0.70,0.34],[0.38,0.54],[0.38,0.38]]},
+ ],
+ passes:[
+  {t0:0.10,t1:1.20,fi:4,ti:7,col:'rgba(140,220,255,1)'},
+  {t0:1.30,t1:2.40,fi:7,ti:10,col:'rgba(80,210,255,1)'},
+  {t0:3.00,t1:3.80,fi:10,ti:4,col:'rgba(120,210,255,1)'},
+  {t0:4.90,t1:6.00,fi:4,ti:9,col:'rgba(255,215,0,1)'},
+  {t0:6.10,t1:7.00,fi:9,ti:7,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:2.40,t1:4.80,pi:4,col:'rgba(255,180,0,1)'},
+  {t0:3.60,t1:4.80,pi:10,col:'rgba(255,120,60,0.8)'},
+  {t0:4.00,t1:6.00,pi:9,col:'rgba(0,255,160,1)'},
+  {t0:4.00,t1:6.50,pi:7,col:'rgba(0,255,160,1)'},
+  {t0:4.00,t1:6.50,pi:8,col:'rgba(255,80,80,0.8)'},
+  {t0:4.00,t1:6.00,pi:5,col:'rgba(180,180,255,0.7)'},
+ ]},
+
+]; // end PATTERNS_CROSSING
+
+
+// ── Possession Build-up ─ 9 Tactical Phases ─────────────────────────────────────────
+// ATK: 0GK 1LB 2LCB 3RCB 4RB 5DM 6LCM 7RCM 8LW 9ST 10RW
+// DEF: 0GK 1LB 2LCB 3RCB 4RB 5LM 6LCM 7RCM 8RM 9LS 10RS
+// x: 0=own goal → 1=opp goal   y: 0=top → 1=bottom
+// Left side of pitch = high y (LB/LW zone); Right = low y (RB/RW zone)
+const PATTERNS_POSSESSION=[
+
+// ── Pattern 1: U-Shape Circulation (Left) ───────────────────────────────────
+{name:'Pattern 1 — U-Shape Circulation (Left)',
+ objective:'LCB → DM → LB circulates ball — opponent forced to shift left',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'LCB builds from back — DM provides link'},
+  {t:1.5, step:'Phase 2',label:'LCB → DM — opponent shifts toward ball'},
+  {t:3.0, step:'Phase 3',label:'DM → LB — defenders stretched wide left'},
+  {t:4.5, step:'Phase 4',label:'LB pins defender — right side gap opens'},
+  {t:6.0, step:'Phase 5',label:'Gap exposed on right — switch ready'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.20,0.62],
+   atk:[[0.05,0.50],[0.22,0.84],[0.20,0.62],[0.18,0.38],[0.22,0.16],[0.38,0.50],[0.52,0.72],[0.52,0.28],[0.78,0.84],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.30,0.64],[0.30,0.36]]},
+  {t:1.5,ball:[0.38,0.50],
+   atk:[[0.05,0.50],[0.26,0.84],[0.18,0.64],[0.18,0.38],[0.24,0.16],[0.38,0.50],[0.54,0.72],[0.54,0.28],[0.78,0.84],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.84],[0.82,0.68],[0.82,0.42],[0.80,0.22],[0.64,0.84],[0.62,0.68],[0.62,0.42],[0.64,0.22],[0.32,0.66],[0.32,0.38]]},
+  {t:3.0,ball:[0.28,0.84],
+   atk:[[0.05,0.50],[0.28,0.84],[0.18,0.64],[0.18,0.36],[0.26,0.14],[0.40,0.52],[0.54,0.72],[0.54,0.26],[0.78,0.86],[0.80,0.50],[0.78,0.12]],
+   def:[[0.94,0.50],[0.76,0.88],[0.82,0.72],[0.82,0.48],[0.80,0.28],[0.66,0.88],[0.64,0.72],[0.64,0.48],[0.66,0.28],[0.34,0.68],[0.34,0.42]]},
+  {t:4.5,ball:[0.28,0.84],
+   atk:[[0.05,0.50],[0.28,0.84],[0.20,0.64],[0.18,0.36],[0.28,0.12],[0.42,0.54],[0.56,0.70],[0.56,0.24],[0.78,0.86],[0.80,0.48],[0.78,0.10]],
+   def:[[0.94,0.50],[0.74,0.88],[0.82,0.74],[0.82,0.50],[0.80,0.30],[0.68,0.88],[0.66,0.74],[0.64,0.48],[0.66,0.28],[0.36,0.68],[0.36,0.42]]},
+  {t:6.0,ball:[0.28,0.84],
+   atk:[[0.05,0.50],[0.28,0.84],[0.20,0.64],[0.18,0.36],[0.30,0.10],[0.44,0.54],[0.58,0.68],[0.58,0.22],[0.78,0.86],[0.80,0.46],[0.78,0.08]],
+   def:[[0.94,0.50],[0.72,0.88],[0.82,0.74],[0.82,0.52],[0.80,0.32],[0.70,0.86],[0.68,0.74],[0.64,0.50],[0.66,0.28],[0.38,0.68],[0.38,0.42]]},
+  {t:8.0,ball:[0.28,0.84],
+   atk:[[0.05,0.50],[0.28,0.84],[0.20,0.64],[0.18,0.36],[0.32,0.08],[0.46,0.54],[0.60,0.66],[0.60,0.20],[0.78,0.86],[0.80,0.44],[0.78,0.06]],
+   def:[[0.94,0.50],[0.70,0.88],[0.82,0.74],[0.82,0.52],[0.80,0.32],[0.70,0.86],[0.68,0.74],[0.64,0.50],[0.66,0.28],[0.38,0.68],[0.38,0.42]]},
+ ],
+ passes:[
+  {t0:0.1,t1:1.5,fi:2,ti:5,col:'rgba(140,220,255,1)'},
+  {t0:1.6,t1:3.0,fi:5,ti:1,col:'rgba(80,210,255,1)'},
+ ],
+ runs:[
+  {t0:1.5,t1:4.5,pi:1,col:'rgba(255,180,0,0.9)'},
+  {t0:2.0,t1:5.5,pi:4,col:'rgba(80,255,160,0.6)'},
+  {t0:2.0,t1:5.5,pi:10,col:'rgba(80,255,160,0.6)'},
+ ]},
+
+// ── Pattern 2: U-Shape Switch (Right) ─────────────────────────────────────
+{name:'Pattern 2 — U-Shape Switch (Right)',
+ objective:'LB → DM → RCB switches ball — opponent caught mid-shift',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'LB holds — defenders overloaded left'},
+  {t:1.5, step:'Phase 2',label:'LB → DM — switch begins across pitch'},
+  {t:3.0, step:'Phase 3',label:'DM → RCB — opponent scrambling right'},
+  {t:4.5, step:'Phase 4',label:'RCB in space — left gap is wide open'},
+  {t:6.0, step:'Phase 5',label:'Vertical option visible through left gap'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.28,0.84],
+   atk:[[0.05,0.50],[0.28,0.84],[0.20,0.64],[0.18,0.36],[0.30,0.12],[0.44,0.52],[0.58,0.70],[0.58,0.22],[0.78,0.86],[0.80,0.48],[0.78,0.10]],
+   def:[[0.94,0.50],[0.72,0.88],[0.82,0.74],[0.82,0.52],[0.80,0.32],[0.70,0.86],[0.68,0.74],[0.64,0.50],[0.66,0.28],[0.38,0.68],[0.38,0.42]]},
+  {t:1.5,ball:[0.44,0.52],
+   atk:[[0.05,0.50],[0.26,0.84],[0.20,0.64],[0.18,0.36],[0.28,0.14],[0.44,0.52],[0.58,0.70],[0.56,0.24],[0.78,0.86],[0.80,0.48],[0.78,0.12]],
+   def:[[0.94,0.50],[0.74,0.86],[0.82,0.72],[0.82,0.48],[0.80,0.28],[0.68,0.84],[0.66,0.70],[0.62,0.46],[0.64,0.24],[0.36,0.66],[0.36,0.40]]},
+  {t:3.0,ball:[0.20,0.36],
+   atk:[[0.05,0.50],[0.24,0.84],[0.20,0.64],[0.20,0.36],[0.28,0.14],[0.44,0.52],[0.58,0.70],[0.56,0.24],[0.78,0.86],[0.80,0.48],[0.80,0.12]],
+   def:[[0.94,0.50],[0.76,0.82],[0.82,0.66],[0.82,0.38],[0.78,0.20],[0.64,0.82],[0.62,0.64],[0.60,0.38],[0.62,0.20],[0.34,0.62],[0.34,0.36]]},
+  {t:4.5,ball:[0.20,0.36],
+   atk:[[0.05,0.50],[0.24,0.84],[0.18,0.64],[0.20,0.36],[0.30,0.14],[0.46,0.52],[0.60,0.72],[0.58,0.26],[0.78,0.86],[0.80,0.48],[0.80,0.12]],
+   def:[[0.94,0.50],[0.78,0.80],[0.82,0.62],[0.84,0.34],[0.76,0.18],[0.62,0.80],[0.62,0.60],[0.62,0.34],[0.60,0.18],[0.32,0.60],[0.32,0.32]]},
+  {t:6.0,ball:[0.20,0.36],
+   atk:[[0.05,0.50],[0.24,0.84],[0.18,0.64],[0.20,0.36],[0.32,0.14],[0.48,0.54],[0.62,0.72],[0.60,0.28],[0.78,0.86],[0.80,0.48],[0.80,0.12]],
+   def:[[0.94,0.50],[0.80,0.80],[0.82,0.60],[0.84,0.32],[0.74,0.18],[0.62,0.80],[0.62,0.58],[0.62,0.30],[0.58,0.16],[0.30,0.60],[0.30,0.30]]},
+  {t:8.0,ball:[0.20,0.36],
+   atk:[[0.05,0.50],[0.24,0.84],[0.18,0.64],[0.20,0.36],[0.34,0.14],[0.50,0.54],[0.64,0.72],[0.62,0.28],[0.78,0.86],[0.80,0.48],[0.80,0.12]],
+   def:[[0.94,0.50],[0.80,0.80],[0.82,0.60],[0.84,0.32],[0.74,0.18],[0.62,0.80],[0.62,0.58],[0.62,0.30],[0.58,0.16],[0.30,0.60],[0.30,0.30]]},
+ ],
+ passes:[
+  {t0:0.1,t1:1.5,fi:1,ti:5,col:'rgba(140,220,255,1)'},
+  {t0:1.6,t1:3.0,fi:5,ti:3,col:'rgba(80,210,255,1)'},
+ ],
+ runs:[
+  {t0:1.5,t1:4.5,pi:3,col:'rgba(255,180,0,0.9)'},
+  {t0:2.0,t1:5.0,pi:7,col:'rgba(80,255,160,0.7)'},
+  {t0:2.0,t1:5.0,pi:8,col:'rgba(255,120,60,0.5)'},
+ ]},
+
+// ── Pattern 3: Gap Appears — Pass Through Line ───────────────────────────
+{name:'Pattern 3 — Gap Appears: Pass Through the Line',
+ objective:'Circulation shifts defense — vertical pass splits the midfield line',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'Defense shifted right — gap visible on left'},
+  {t:1.5, step:'Phase 2',label:'ST / LCM reads the gap — timed run'},
+  {t:3.0, step:'Phase 3',label:'Vertical pass played through midfield line'},
+  {t:4.5, step:'Phase 4',label:'Receiver controls between the lines'},
+  {t:6.0, step:'Phase 5',label:'Turn and drive — goal in sight'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.20,0.36],
+   atk:[[0.05,0.50],[0.24,0.84],[0.18,0.64],[0.20,0.36],[0.34,0.14],[0.44,0.52],[0.62,0.72],[0.60,0.26],[0.78,0.86],[0.78,0.50],[0.78,0.12]],
+   def:[[0.94,0.50],[0.80,0.80],[0.82,0.60],[0.84,0.32],[0.74,0.18],[0.62,0.78],[0.62,0.58],[0.62,0.30],[0.58,0.16],[0.30,0.60],[0.30,0.30]]},
+  {t:1.5,ball:[0.44,0.52],
+   atk:[[0.05,0.50],[0.24,0.84],[0.18,0.64],[0.20,0.36],[0.34,0.14],[0.44,0.52],[0.66,0.70],[0.62,0.28],[0.78,0.86],[0.76,0.48],[0.78,0.12]],
+   def:[[0.94,0.50],[0.80,0.80],[0.82,0.60],[0.84,0.32],[0.74,0.18],[0.62,0.78],[0.63,0.56],[0.62,0.30],[0.58,0.16],[0.30,0.62],[0.30,0.30]]},
+  {t:3.0,ball:[0.68,0.60],
+   atk:[[0.05,0.50],[0.26,0.84],[0.18,0.64],[0.20,0.36],[0.34,0.14],[0.46,0.54],[0.68,0.60],[0.62,0.28],[0.78,0.86],[0.78,0.46],[0.78,0.12]],
+   def:[[0.94,0.50],[0.80,0.80],[0.84,0.62],[0.84,0.36],[0.76,0.18],[0.64,0.78],[0.70,0.60],[0.65,0.34],[0.60,0.18],[0.32,0.62],[0.32,0.32]]},
+  {t:4.5,ball:[0.68,0.60],
+   atk:[[0.05,0.50],[0.28,0.84],[0.18,0.64],[0.20,0.36],[0.34,0.14],[0.48,0.54],[0.68,0.60],[0.64,0.28],[0.78,0.84],[0.78,0.44],[0.78,0.12]],
+   def:[[0.94,0.50],[0.80,0.80],[0.86,0.64],[0.84,0.36],[0.76,0.18],[0.66,0.78],[0.74,0.62],[0.66,0.34],[0.60,0.18],[0.34,0.62],[0.34,0.32]]},
+  {t:6.0,ball:[0.76,0.54],
+   atk:[[0.05,0.50],[0.30,0.84],[0.18,0.64],[0.20,0.36],[0.34,0.14],[0.50,0.54],[0.76,0.54],[0.66,0.28],[0.80,0.82],[0.78,0.42],[0.80,0.12]],
+   def:[[0.94,0.50],[0.82,0.80],[0.88,0.64],[0.86,0.38],[0.78,0.18],[0.70,0.78],[0.80,0.60],[0.70,0.34],[0.62,0.18],[0.36,0.62],[0.36,0.32]]},
+  {t:8.0,ball:[0.88,0.50],
+   atk:[[0.05,0.50],[0.34,0.84],[0.18,0.64],[0.22,0.36],[0.34,0.14],[0.52,0.54],[0.86,0.50],[0.68,0.28],[0.82,0.80],[0.80,0.40],[0.82,0.12]],
+   def:[[0.95,0.50],[0.84,0.80],[0.90,0.64],[0.88,0.38],[0.80,0.18],[0.74,0.78],[0.86,0.60],[0.74,0.34],[0.64,0.18],[0.38,0.60],[0.38,0.32]]},
+ ],
+ passes:[
+  {t0:0.1,t1:1.5,fi:3,ti:5,col:'rgba(140,220,255,1)'},
+  {t0:2.0,t1:3.0,fi:5,ti:6,col:'rgba(255,215,0,1)'},
+  {t0:6.1,t1:7.5,fi:6,ti:9,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.0,t1:3.0,pi:6,col:'rgba(255,215,0,0.9)'},
+  {t0:3.0,t1:6.5,pi:6,col:'rgba(255,180,0,0.9)'},
+  {t0:4.0,t1:7.5,pi:9,col:'rgba(0,255,160,0.9)'},
+ ]},
+
+// ── Pattern 4: Third-Man Combination ────────────────────────────────────────
+{name:'Pattern 4 — Third-Man Combination (DM → RCM → RW)',
+ objective:'DM→RCM is pressed — RW (third man) bursts free in space',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'DM has ball — RCM half-space, RW wide'},
+  {t:1.5, step:'Phase 2',label:'DM → RCM — defender steps to press RCM'},
+  {t:3.0, step:'Phase 3',label:'RCM one-touch to RW (third man bursting)'},
+  {t:4.5, step:'Phase 4',label:'RW free in space — RCM blocked by marker'},
+  {t:6.0, step:'Phase 5',label:'RW drives at goal — pressure bypassed'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.44,0.52],
+   atk:[[0.05,0.50],[0.24,0.84],[0.18,0.64],[0.18,0.36],[0.24,0.14],[0.44,0.52],[0.56,0.70],[0.56,0.28],[0.78,0.86],[0.80,0.50],[0.78,0.12]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.30,0.64],[0.30,0.36]]},
+  {t:1.5,ball:[0.56,0.28],
+   atk:[[0.05,0.50],[0.26,0.84],[0.18,0.64],[0.18,0.36],[0.26,0.14],[0.44,0.52],[0.58,0.70],[0.56,0.28],[0.78,0.86],[0.80,0.50],[0.80,0.12]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.56,0.28],[0.62,0.18],[0.30,0.62],[0.30,0.36]]},
+  {t:3.0,ball:[0.80,0.12],
+   atk:[[0.05,0.50],[0.28,0.84],[0.18,0.64],[0.18,0.36],[0.30,0.14],[0.46,0.52],[0.60,0.68],[0.58,0.26],[0.78,0.84],[0.80,0.48],[0.80,0.12]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.20],[0.64,0.80],[0.62,0.62],[0.62,0.28],[0.64,0.20],[0.32,0.60],[0.32,0.36]]},
+  {t:4.5,ball:[0.80,0.12],
+   atk:[[0.05,0.50],[0.30,0.84],[0.18,0.64],[0.18,0.36],[0.32,0.14],[0.48,0.52],[0.62,0.66],[0.60,0.26],[0.78,0.84],[0.80,0.46],[0.80,0.12]],
+   def:[[0.94,0.50],[0.78,0.82],[0.84,0.64],[0.84,0.36],[0.78,0.22],[0.66,0.80],[0.64,0.60],[0.64,0.28],[0.66,0.18],[0.34,0.58],[0.34,0.36]]},
+  {t:6.0,ball:[0.86,0.20],
+   atk:[[0.05,0.50],[0.34,0.84],[0.20,0.64],[0.18,0.36],[0.36,0.14],[0.50,0.54],[0.64,0.64],[0.62,0.28],[0.80,0.82],[0.80,0.44],[0.86,0.20]],
+   def:[[0.94,0.50],[0.80,0.82],[0.86,0.64],[0.86,0.38],[0.80,0.22],[0.70,0.80],[0.68,0.58],[0.68,0.30],[0.70,0.18],[0.36,0.56],[0.36,0.36]]},
+  {t:8.0,ball:[0.92,0.30],
+   atk:[[0.05,0.50],[0.38,0.84],[0.20,0.64],[0.18,0.36],[0.42,0.14],[0.52,0.54],[0.68,0.60],[0.66,0.30],[0.82,0.80],[0.82,0.42],[0.92,0.30]],
+   def:[[0.95,0.50],[0.82,0.82],[0.88,0.64],[0.88,0.38],[0.86,0.22],[0.74,0.80],[0.74,0.56],[0.74,0.32],[0.78,0.18],[0.38,0.54],[0.38,0.34]]},
+ ],
+ passes:[
+  {t0:0.1,t1:1.5,fi:5,ti:7,col:'rgba(140,220,255,1)'},
+  {t0:1.6,t1:3.0,fi:7,ti:10,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.0,t1:3.0,pi:10,col:'rgba(255,215,0,1)'},
+  {t0:3.0,t1:6.5,pi:10,col:'rgba(255,180,0,0.9)'},
+  {t0:2.0,t1:4.5,pi:4,col:'rgba(80,255,160,0.6)'},
+ ]},
+
+// ── Pattern 5: Positional Rotation (Left Side) ─────────────────────────────
+{name:'Pattern 5 — Positional Rotation (Left Side)',
+ objective:'LW inverts, LCM goes wide, LB overlaps — rotation creates confusion',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'Default shape — LW wide, LCM half-space, LB back'},
+  {t:1.5, step:'Phase 2',label:'LW inverts into half-space — LCM reads move'},
+  {t:3.0, step:'Phase 3',label:'LCM drifts wide — occupies LW zone'},
+  {t:4.5, step:'Phase 4',label:'LB starts high overlap run behind LCM'},
+  {t:6.0, step:'Phase 5',label:'Full rotation — 3 options, 1 free player'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.44,0.60],
+   atk:[[0.05,0.50],[0.22,0.84],[0.18,0.64],[0.18,0.36],[0.24,0.16],[0.44,0.60],[0.56,0.72],[0.54,0.28],[0.78,0.86],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.30,0.64],[0.30,0.36]]},
+  {t:1.5,ball:[0.44,0.60],
+   atk:[[0.05,0.50],[0.24,0.84],[0.18,0.64],[0.18,0.36],[0.24,0.16],[0.44,0.60],[0.56,0.70],[0.54,0.28],[0.74,0.80],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.62,0.82],[0.60,0.64],[0.60,0.36],[0.62,0.18],[0.30,0.64],[0.30,0.36]]},
+  {t:3.0,ball:[0.50,0.64],
+   atk:[[0.05,0.50],[0.26,0.84],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.44,0.60],[0.64,0.84],[0.54,0.28],[0.68,0.74],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.64,0.82],[0.62,0.72],[0.60,0.36],[0.62,0.18],[0.32,0.64],[0.30,0.36]]},
+  {t:4.5,ball:[0.50,0.64],
+   atk:[[0.05,0.50],[0.38,0.84],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.44,0.58],[0.64,0.84],[0.54,0.28],[0.66,0.72],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.66,0.82],[0.64,0.76],[0.60,0.36],[0.62,0.18],[0.32,0.66],[0.30,0.36]]},
+  {t:6.0,ball:[0.58,0.76],
+   atk:[[0.05,0.50],[0.50,0.86],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.44,0.58],[0.64,0.86],[0.54,0.28],[0.62,0.68],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.68,0.84],[0.68,0.76],[0.60,0.38],[0.62,0.18],[0.34,0.68],[0.30,0.36]]},
+  {t:8.0,ball:[0.58,0.76],
+   atk:[[0.05,0.50],[0.52,0.86],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.44,0.58],[0.64,0.86],[0.54,0.28],[0.62,0.68],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.64],[0.82,0.36],[0.78,0.18],[0.70,0.84],[0.70,0.78],[0.60,0.38],[0.62,0.18],[0.36,0.68],[0.30,0.36]]},
+ ],
+ passes:[
+  {t0:0.1,t1:1.5,fi:5,ti:6,col:'rgba(140,220,255,1)'},
+  {t0:4.6,t1:6.0,fi:6,ti:8,col:'rgba(255,215,0,1)'},
+ ],
+ runs:[
+  {t0:1.0,t1:3.0,pi:8,col:'rgba(255,180,0,0.9)'},
+  {t0:2.0,t1:4.5,pi:6,col:'rgba(80,255,160,0.9)'},
+  {t0:3.5,t1:7.0,pi:1,col:'rgba(120,210,255,1)'},
+ ]},
+
+// ── Pattern 6: Numerical Overload Left (4v3) ───────────────────────────────
+{name:'Pattern 6 — Numerical Overload Left Side (4v3)',
+ objective:'LB + LCM + LW + DM outnumber defenders — free man exploited',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'3 defenders hold left vs LW, LCM, LB'},
+  {t:1.5, step:'Phase 2',label:'DM drifts left — 4th attacker arrives'},
+  {t:3.0, step:'Phase 3',label:'4v3 overload confirmed — defender must choose'},
+  {t:4.5, step:'Phase 4',label:'Free attacker identified — pass delivered'},
+  {t:6.0, step:'Phase 5',label:'Free player shoots / crosses — 4v3 exploited'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.56,0.72],
+   atk:[[0.05,0.50],[0.40,0.84],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.44,0.54],[0.56,0.72],[0.54,0.24],[0.74,0.86],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.62],[0.82,0.36],[0.78,0.16],[0.62,0.86],[0.60,0.72],[0.60,0.36],[0.62,0.16],[0.30,0.66],[0.30,0.36]]},
+  {t:1.5,ball:[0.56,0.72],
+   atk:[[0.05,0.50],[0.44,0.84],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.50,0.66],[0.56,0.72],[0.54,0.24],[0.76,0.86],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.78,0.82],[0.82,0.62],[0.82,0.36],[0.78,0.16],[0.64,0.86],[0.62,0.72],[0.62,0.38],[0.64,0.18],[0.32,0.66],[0.32,0.38]]},
+  {t:3.0,ball:[0.56,0.72],
+   atk:[[0.05,0.50],[0.46,0.84],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.54,0.74],[0.56,0.72],[0.54,0.22],[0.76,0.86],[0.80,0.50],[0.78,0.14]],
+   def:[[0.94,0.50],[0.76,0.84],[0.82,0.64],[0.82,0.40],[0.78,0.16],[0.66,0.86],[0.66,0.72],[0.64,0.40],[0.64,0.18],[0.34,0.66],[0.34,0.40]]},
+  {t:4.5,ball:[0.60,0.80],
+   atk:[[0.05,0.50],[0.50,0.86],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.56,0.76],[0.60,0.80],[0.54,0.22],[0.76,0.86],[0.80,0.48],[0.78,0.14]],
+   def:[[0.94,0.50],[0.74,0.84],[0.82,0.64],[0.82,0.40],[0.78,0.16],[0.68,0.86],[0.68,0.74],[0.66,0.42],[0.64,0.18],[0.36,0.66],[0.36,0.40]]},
+  {t:6.0,ball:[0.78,0.86],
+   atk:[[0.05,0.50],[0.54,0.86],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.58,0.76],[0.62,0.80],[0.56,0.22],[0.78,0.86],[0.80,0.46],[0.78,0.14]],
+   def:[[0.94,0.50],[0.74,0.84],[0.84,0.66],[0.84,0.42],[0.80,0.18],[0.72,0.86],[0.72,0.76],[0.68,0.44],[0.66,0.20],[0.38,0.66],[0.38,0.42]]},
+  {t:8.0,ball:[0.78,0.86],
+   atk:[[0.05,0.50],[0.56,0.86],[0.18,0.64],[0.18,0.36],[0.26,0.16],[0.58,0.76],[0.64,0.80],[0.56,0.22],[0.78,0.86],[0.82,0.46],[0.78,0.14]],
+   def:[[0.94,0.50],[0.74,0.84],[0.84,0.66],[0.84,0.42],[0.80,0.18],[0.72,0.86],[0.74,0.76],[0.68,0.44],[0.66,0.20],[0.38,0.66],[0.38,0.42]]},
+ ],
+ passes:[
+  {t0:0.1,t1:1.5,fi:6,ti:5,col:'rgba(140,220,255,1)'},
+  {t0:4.6,t1:6.0,fi:6,ti:8,col:'rgba(255,215,0,1)'},
+ ],
+ runs:[
+  {t0:1.0,t1:3.5,pi:5,col:'rgba(80,255,160,0.9)'},
+  {t0:3.0,t1:5.5,pi:1,col:'rgba(120,210,255,0.9)'},
+  {t0:4.5,t1:7.0,pi:8,col:'rgba(255,180,0,1)'},
+ ]},
+
+// ── Pattern 7: Switch-and-Attack ─────────────────────────────────────────────
+{name:'Pattern 7 — Switch-and-Attack',
+ objective:'Left overload → long diagonal switch → RW isolated 1v1 on right',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'Left overload draws defenders — DM receives'},
+  {t:1.5, step:'Phase 2',label:'DM plays long switch — diagonal across pitch'},
+  {t:3.0, step:'Phase 3',label:'Ball in flight — defense scrambling right'},
+  {t:4.5, step:'Phase 4',label:'RW catches ball — 1v1 space to exploit'},
+  {t:6.0, step:'Phase 5',label:'RW faces lone defender — space behind'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.50,0.70],
+   atk:[[0.05,0.50],[0.44,0.84],[0.18,0.64],[0.18,0.36],[0.28,0.16],[0.50,0.70],[0.58,0.76],[0.56,0.24],[0.76,0.86],[0.80,0.48],[0.78,0.12]],
+   def:[[0.94,0.50],[0.72,0.84],[0.82,0.68],[0.82,0.44],[0.80,0.22],[0.68,0.84],[0.66,0.70],[0.62,0.44],[0.62,0.22],[0.36,0.68],[0.36,0.42]]},
+  {t:1.5,ball:[0.50,0.70],
+   atk:[[0.05,0.50],[0.46,0.84],[0.18,0.64],[0.18,0.36],[0.30,0.16],[0.50,0.70],[0.58,0.76],[0.56,0.22],[0.76,0.86],[0.80,0.46],[0.78,0.10]],
+   def:[[0.94,0.50],[0.72,0.84],[0.82,0.68],[0.82,0.44],[0.80,0.22],[0.68,0.84],[0.66,0.70],[0.62,0.44],[0.62,0.22],[0.36,0.68],[0.36,0.42]]},
+  {t:3.0,ball:[0.68,0.40],
+   atk:[[0.05,0.50],[0.46,0.84],[0.18,0.64],[0.18,0.36],[0.32,0.16],[0.50,0.68],[0.58,0.74],[0.56,0.22],[0.74,0.84],[0.80,0.46],[0.80,0.12]],
+   def:[[0.94,0.50],[0.72,0.82],[0.82,0.66],[0.82,0.42],[0.78,0.20],[0.66,0.82],[0.64,0.68],[0.62,0.40],[0.62,0.20],[0.34,0.66],[0.34,0.40]]},
+  {t:4.5,ball:[0.82,0.12],
+   atk:[[0.05,0.50],[0.48,0.84],[0.18,0.64],[0.18,0.36],[0.36,0.16],[0.52,0.66],[0.60,0.72],[0.58,0.24],[0.72,0.82],[0.80,0.44],[0.82,0.12]],
+   def:[[0.94,0.50],[0.74,0.80],[0.82,0.62],[0.84,0.38],[0.80,0.18],[0.66,0.80],[0.64,0.64],[0.64,0.38],[0.64,0.18],[0.34,0.62],[0.34,0.38]]},
+  {t:6.0,ball:[0.82,0.14],
+   atk:[[0.05,0.50],[0.50,0.84],[0.18,0.64],[0.18,0.36],[0.40,0.14],[0.54,0.64],[0.62,0.70],[0.60,0.26],[0.70,0.80],[0.80,0.42],[0.82,0.14]],
+   def:[[0.94,0.50],[0.76,0.80],[0.84,0.62],[0.84,0.36],[0.82,0.18],[0.68,0.80],[0.66,0.64],[0.66,0.36],[0.66,0.16],[0.36,0.60],[0.36,0.36]]},
+  {t:8.0,ball:[0.82,0.14],
+   atk:[[0.05,0.50],[0.50,0.84],[0.18,0.64],[0.18,0.36],[0.42,0.14],[0.54,0.62],[0.64,0.70],[0.62,0.26],[0.70,0.78],[0.80,0.40],[0.82,0.14]],
+   def:[[0.94,0.50],[0.76,0.80],[0.84,0.62],[0.84,0.36],[0.82,0.20],[0.68,0.80],[0.66,0.64],[0.66,0.36],[0.66,0.16],[0.36,0.60],[0.36,0.36]]},
+ ],
+ passes:[
+  {t0:1.6,t1:3.6,fi:5,ti:10,col:'rgba(255,215,0,1)'},
+ ],
+ runs:[
+  {t0:2.0,t1:4.5,pi:10,col:'rgba(255,180,0,1)'},
+  {t0:3.0,t1:6.5,pi:4,col:'rgba(120,210,255,0.9)'},
+  {t0:4.0,t1:7.0,pi:9,col:'rgba(80,255,160,0.7)'},
+ ]},
+
+// ── Pattern 8: RW 1v1 + Overlap ────────────────────────────────────────────
+{name:'Pattern 8 — RW Isolation: 1v1 + Overlap',
+ objective:'RW drives at defender — RB overlaps — ST attacks near post',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'RW receives — 1v1 against lone LB defender'},
+  {t:1.5, step:'Phase 2',label:'RW drives inside — space opens on touchline'},
+  {t:3.0, step:'Phase 3',label:'RB arrives overlapping behind defender'},
+  {t:4.5, step:'Phase 4',label:'ST makes diagonal near-post run'},
+  {t:6.0, step:'Phase 5',label:'RW at byline — cross or cutback ready'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.82,0.14],
+   atk:[[0.05,0.50],[0.50,0.84],[0.18,0.64],[0.18,0.36],[0.46,0.14],[0.54,0.56],[0.62,0.70],[0.62,0.26],[0.70,0.80],[0.80,0.44],[0.82,0.14]],
+   def:[[0.94,0.50],[0.76,0.80],[0.84,0.62],[0.84,0.36],[0.82,0.20],[0.68,0.80],[0.66,0.62],[0.66,0.36],[0.66,0.18],[0.36,0.62],[0.36,0.36]]},
+  {t:1.5,ball:[0.84,0.18],
+   atk:[[0.05,0.50],[0.52,0.84],[0.18,0.64],[0.18,0.36],[0.54,0.14],[0.54,0.56],[0.64,0.68],[0.64,0.26],[0.70,0.78],[0.80,0.44],[0.84,0.18]],
+   def:[[0.94,0.50],[0.78,0.80],[0.84,0.62],[0.84,0.36],[0.84,0.22],[0.68,0.80],[0.66,0.60],[0.66,0.36],[0.66,0.18],[0.36,0.60],[0.36,0.36]]},
+  {t:3.0,ball:[0.88,0.18],
+   atk:[[0.05,0.50],[0.54,0.84],[0.18,0.64],[0.18,0.36],[0.64,0.12],[0.56,0.56],[0.66,0.66],[0.66,0.28],[0.70,0.76],[0.80,0.42],[0.88,0.18]],
+   def:[[0.94,0.50],[0.80,0.80],[0.86,0.62],[0.86,0.36],[0.86,0.22],[0.70,0.80],[0.68,0.58],[0.68,0.36],[0.68,0.18],[0.38,0.58],[0.38,0.36]]},
+  {t:4.5,ball:[0.90,0.18],
+   atk:[[0.05,0.50],[0.56,0.84],[0.18,0.64],[0.18,0.36],[0.74,0.12],[0.58,0.56],[0.68,0.64],[0.68,0.30],[0.72,0.74],[0.82,0.38],[0.90,0.18]],
+   def:[[0.94,0.50],[0.82,0.80],[0.86,0.62],[0.86,0.36],[0.88,0.22],[0.72,0.80],[0.70,0.58],[0.70,0.36],[0.70,0.18],[0.40,0.56],[0.40,0.36]]},
+  {t:6.0,ball:[0.92,0.16],
+   atk:[[0.05,0.50],[0.58,0.84],[0.18,0.64],[0.18,0.36],[0.82,0.12],[0.60,0.56],[0.70,0.60],[0.70,0.32],[0.74,0.72],[0.84,0.36],[0.92,0.16]],
+   def:[[0.94,0.50],[0.84,0.80],[0.86,0.60],[0.86,0.36],[0.90,0.22],[0.74,0.80],[0.72,0.56],[0.72,0.34],[0.72,0.18],[0.42,0.54],[0.42,0.34]]},
+  {t:8.0,ball:[0.92,0.16],
+   atk:[[0.05,0.50],[0.60,0.84],[0.18,0.64],[0.18,0.36],[0.84,0.12],[0.60,0.56],[0.72,0.58],[0.72,0.32],[0.74,0.70],[0.84,0.36],[0.92,0.16]],
+   def:[[0.95,0.50],[0.84,0.80],[0.86,0.60],[0.86,0.36],[0.90,0.22],[0.74,0.80],[0.72,0.56],[0.72,0.34],[0.72,0.18],[0.42,0.54],[0.42,0.34]]},
+ ],
+ passes:[
+  {t0:5.5,t1:7.0,fi:10,ti:4,col:'rgba(255,215,0,1)'},
+ ],
+ runs:[
+  {t0:1.0,t1:5.0,pi:10,col:'rgba(255,180,0,0.9)'},
+  {t0:2.0,t1:5.5,pi:4,col:'rgba(120,210,255,1)'},
+  {t0:3.0,t1:6.0,pi:9,col:'rgba(0,255,160,0.9)'},
+ ]},
+
+// ── Pattern 9: Final Ball — Cutback or Shot ────────────────────────────────
+{name:'Pattern 9 — Final Ball: Cutback or Shot',
+ objective:'Cross or cutback into pre-loaded box — finish the sequence',
+ total:9.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'RW at byline — box occupation begins'},
+  {t:1.5, step:'Phase 2',label:'ST drives near post — LCM penalty spot'},
+  {t:3.0, step:'Phase 3',label:'LW arrives far post — DM holds edge'},
+  {t:4.5, step:'Phase 4',label:'Cutback or low cross delivered'},
+  {t:6.0, step:'Phase 5',label:'Finish — shot on goal'},
+ ],
+ keyframes:[
+  {t:0.0,ball:[0.92,0.16],
+   atk:[[0.05,0.50],[0.60,0.84],[0.18,0.64],[0.18,0.36],[0.84,0.12],[0.60,0.52],[0.72,0.58],[0.72,0.32],[0.74,0.70],[0.84,0.36],[0.92,0.16]],
+   def:[[0.94,0.50],[0.84,0.80],[0.86,0.60],[0.86,0.36],[0.90,0.22],[0.74,0.80],[0.72,0.56],[0.72,0.34],[0.72,0.18],[0.42,0.54],[0.42,0.34]]},
+  {t:1.5,ball:[0.92,0.16],
+   atk:[[0.05,0.50],[0.62,0.84],[0.18,0.64],[0.18,0.36],[0.86,0.12],[0.62,0.52],[0.78,0.50],[0.72,0.30],[0.74,0.68],[0.86,0.34],[0.92,0.16]],
+   def:[[0.94,0.50],[0.84,0.78],[0.86,0.60],[0.86,0.36],[0.90,0.22],[0.76,0.78],[0.74,0.54],[0.74,0.32],[0.74,0.18],[0.44,0.52],[0.44,0.34]]},
+  {t:3.0,ball:[0.92,0.16],
+   atk:[[0.05,0.50],[0.64,0.84],[0.20,0.64],[0.18,0.36],[0.88,0.12],[0.64,0.50],[0.82,0.48],[0.72,0.28],[0.82,0.66],[0.86,0.32],[0.92,0.16]],
+   def:[[0.94,0.50],[0.84,0.76],[0.86,0.60],[0.86,0.36],[0.90,0.22],[0.78,0.76],[0.76,0.52],[0.76,0.30],[0.76,0.18],[0.46,0.52],[0.46,0.34]]},
+  {t:4.5,ball:[0.86,0.44],
+   atk:[[0.05,0.50],[0.66,0.84],[0.20,0.64],[0.18,0.36],[0.88,0.12],[0.66,0.50],[0.84,0.46],[0.72,0.26],[0.84,0.64],[0.86,0.30],[0.90,0.20]],
+   def:[[0.94,0.50],[0.84,0.76],[0.88,0.58],[0.88,0.38],[0.90,0.22],[0.80,0.74],[0.80,0.50],[0.78,0.30],[0.78,0.18],[0.48,0.52],[0.48,0.34]]},
+  {t:6.0,ball:[0.97,0.44],
+   atk:[[0.05,0.50],[0.68,0.84],[0.20,0.64],[0.18,0.36],[0.88,0.12],[0.68,0.50],[0.86,0.44],[0.72,0.24],[0.86,0.62],[0.87,0.28],[0.90,0.22]],
+   def:[[0.94,0.50],[0.84,0.76],[0.88,0.58],[0.88,0.38],[0.90,0.22],[0.82,0.74],[0.84,0.50],[0.80,0.30],[0.80,0.18],[0.50,0.50],[0.50,0.34]]},
+  {t:8.0,ball:[0.97,0.44],
+   atk:[[0.05,0.50],[0.68,0.84],[0.20,0.64],[0.18,0.36],[0.88,0.12],[0.68,0.50],[0.87,0.44],[0.72,0.24],[0.86,0.62],[0.88,0.28],[0.90,0.22]],
+   def:[[0.95,0.50],[0.84,0.76],[0.88,0.58],[0.88,0.38],[0.90,0.22],[0.82,0.74],[0.84,0.50],[0.80,0.30],[0.80,0.18],[0.50,0.50],[0.50,0.34]]},
+ ],
+ passes:[
+  {t0:3.6,t1:4.5,fi:10,ti:6,col:'rgba(255,215,0,1)'},
+  {t0:4.6,t1:6.0,fi:6,ti:9,col:'rgba(0,255,120,1)'},
+ ],
+ runs:[
+  {t0:1.0,t1:4.5,pi:9,col:'rgba(255,180,0,1)'},
+  {t0:1.0,t1:4.5,pi:6,col:'rgba(80,255,160,0.9)'},
+  {t0:2.0,t1:4.5,pi:8,col:'rgba(255,120,60,0.8)'},
+  {t0:1.0,t1:4.0,pi:5,col:'rgba(180,180,255,0.7)'},
+ ]},
+
+]; // end PATTERNS_POSSESSION
+
+
+// ── High Press Defensive Pattern ─────────────────────────────────────────────
+// Arsenal press (atk/red) vs Chelsea build-out (def/blue)
+// x: 0=Arsenal goal → 1=Chelsea goal  y: 0=top → 1=bottom (RW/RB at low y)
+const PATTERNS_HIGHPRESS=[
+{name:'High Press — Press, Bypass, Win',
+ objective:'Chelsea press triggers in Arsenal half; Arsenal escape first press with an overload; Chelsea win ball on the second press',
+ total:8.5, freeze:8.0,
+ phases:[
+  {t:0,   step:'Phase 1',label:'Arsenal build from back — Chelsea spread: back 4 in own half, mids at halfway, forwards pressing'},
+  {t:1.5, step:'Phase 2',label:'GK → LCB — Chelsea ST triggers press; Arsenal LB+DM form 3v1 overload triangle with LCB'},
+  {t:3.0, step:'Phase 3',label:'Overload frees DM — DM switches wide right; first press BYPASSED; Arsenal RB in space'},
+  {t:4.5, step:'Phase 4',label:'Chelsea RB closes immediately as ball travels to Arsenal RB — already arriving before first touch'},
+  {t:6.0, step:'Phase 5',label:'Arsenal RB plays rushed pass before Chelsea RB arrives — pass intercepted'},
+  {t:8.0, step:'Phase 6',label:'Chelsea WIN the ball — interception completes; Arsenal lose possession'},
+ ],
+ keyframes:[
+  // t=0 — Arsenal GK in possession. Chelsea realistic press shape:
+  // Press triggers (x<0.50): ST central, LW left, RS right.
+  // Cover mids (x≈0.44-0.54): LCM, RCM, Pivot blocking passing lanes.
+  // Back 4 defensive block (x≈0.60-0.70): shape preserved in own half.
+  {t:0.0,ball:[0.06,0.50],
+   atk:[[0.05,0.50],[0.18,0.82],[0.20,0.62],[0.20,0.38],[0.18,0.18],[0.30,0.52],[0.44,0.68],[0.44,0.32],[0.60,0.82],[0.65,0.50],[0.60,0.18]],
+   def:[[0.94,0.50],[0.62,0.80],[0.68,0.62],[0.68,0.38],[0.60,0.20],[0.52,0.50],[0.44,0.68],[0.44,0.34],[0.28,0.78],[0.24,0.50],[0.28,0.36]]},
+  // t=1.5 — Ball GK→LCB [0.20,0.62]. Chelsea ST curves press onto LCB.
+  // Arsenal LB tucks into overload triangle (LCB+LB+DM form 3v1 vs Chelsea ST).
+  // Chelsea cover mids close lanes but back 4 holds position in own half.
+  {t:1.5,ball:[0.20,0.62],
+   atk:[[0.05,0.50],[0.22,0.76],[0.20,0.62],[0.20,0.38],[0.20,0.16],[0.26,0.60],[0.46,0.66],[0.46,0.30],[0.62,0.82],[0.66,0.50],[0.62,0.16]],
+   def:[[0.94,0.50],[0.62,0.80],[0.68,0.62],[0.68,0.38],[0.52,0.18],[0.50,0.50],[0.42,0.68],[0.44,0.34],[0.26,0.78],[0.22,0.56],[0.28,0.36]]},
+  // t=3.0 — Triangle works: LCB→DM [0.26,0.60]. DM finds pocket free.
+  // DM immediately switches wide right: ball travels to Arsenal RB [0.24,0.14].
+  // Chelsea ST committed — right side open. Chelsea RB starts sliding across.
+  // FIRST PRESS BYPASSED.
+  {t:3.0,ball:[0.24,0.14],
+   atk:[[0.05,0.50],[0.22,0.78],[0.20,0.62],[0.20,0.38],[0.24,0.14],[0.32,0.52],[0.48,0.64],[0.48,0.28],[0.64,0.82],[0.68,0.48],[0.64,0.14]],
+   def:[[0.94,0.50],[0.62,0.80],[0.68,0.62],[0.68,0.38],[0.34,0.14],[0.50,0.50],[0.44,0.66],[0.42,0.32],[0.28,0.78],[0.28,0.54],[0.26,0.34]]},
+  // t=4.5 — Arsenal RB drives to [0.44,0.14]. Chelsea 2nd press organized:
+  // Chelsea def RB (def[4]) slides across to cover; Pivot (def[5]) steps up to press.
+  // Chelsea RS (def[10]) narrows in. Arsenal RB under pressure from multiple angles.
+  // Chelsea back 4 shape adjusts slightly but stays in own half.
+  {t:4.5,ball:[0.26,0.14],
+   atk:[[0.05,0.50],[0.26,0.76],[0.24,0.62],[0.24,0.38],[0.26,0.14],[0.38,0.52],[0.52,0.62],[0.52,0.24],[0.66,0.80],[0.72,0.46],[0.66,0.12]],
+   def:[[0.94,0.50],[0.64,0.78],[0.68,0.60],[0.68,0.36],[0.28,0.12],[0.48,0.46],[0.48,0.64],[0.44,0.30],[0.34,0.76],[0.32,0.52],[0.30,0.32]]},
+  // t=6.0 — Arsenal RB completely trapped. No pass to DM (Chelsea LCM covering),
+  // no pass to RCM (Chelsea Pivot blocking), no forward run (Chelsea RB tight).
+  // Arsenal RB forced to hold; press closes fully.
+  {t:6.0,ball:[0.34,0.28],
+   atk:[[0.05,0.50],[0.28,0.74],[0.26,0.62],[0.26,0.38],[0.26,0.14],[0.40,0.52],[0.54,0.60],[0.54,0.22],[0.68,0.78],[0.74,0.44],[0.68,0.10]],
+   def:[[0.94,0.50],[0.64,0.78],[0.68,0.60],[0.68,0.36],[0.26,0.12],[0.46,0.44],[0.48,0.62],[0.44,0.26],[0.36,0.74],[0.34,0.50],[0.32,0.28]]},
+  // t=8.0 (freeze) — Chelsea WIN ball. Chelsea RB (def[4]) + Pivot intercept.
+  // Ball at [0.42,0.24]. Chelsea back 4 still in own half — shape preserved.
+  // Arsenal scramble; Chelsea transition with structure intact.
+  {t:8.0,ball:[0.34,0.28],
+   atk:[[0.05,0.50],[0.28,0.74],[0.26,0.62],[0.26,0.38],[0.44,0.14],[0.40,0.52],[0.54,0.60],[0.54,0.22],[0.68,0.78],[0.74,0.44],[0.68,0.10]],
+   def:[[0.94,0.50],[0.64,0.78],[0.68,0.60],[0.68,0.36],[0.26,0.12],[0.44,0.36],[0.48,0.60],[0.44,0.26],[0.36,0.72],[0.34,0.50],[0.32,0.28]]},
+ ],
+ passes:[
+  // Build sequence: GK → LCB
+  {t0:0.1,t1:1.4,fi:0,ti:2,col:'rgba(140,210,255,1)'},
+  // Overload: LCB → DM (finding pocket)
+  {t0:1.6,t1:2.5,fi:2,ti:5,col:'rgba(140,210,255,1)'},
+  // Wide switch bypass: DM → RB
+  {t0:2.6,t1:3.0,fi:5,ti:4,col:'rgba(255,220,80,1)'},
+ ],
+ runs:[
+  // Arsenal LB tucks into overload triangle with LCB
+  {t0:0.6,t1:2.2,pi:1,col:'rgba(140,210,255,0.85)'},
+  // Arsenal DM drops into triangle pocket
+  {t0:0.8,t1:2.5,pi:5,col:'rgba(140,210,255,0.80)'},
+  // Arsenal RB drives forward after receiving wide switch
+  {t0:3.0,t1:3.4,pi:4,col:'rgba(255,180,60,1)'},
+  // Arsenal ST makes forward run to stretch Chelsea defensive line
+  {t0:1.0,t1:3.5,pi:9,col:'rgba(255,120,60,0.70)'},
+ ]},
+]; // end PATTERNS_HIGHPRESS
+
+
+let PATTERNS=PATTERNS_CENTRAL;
+
+// ─── Engine ───────────────────────────────────────────────────────────────────
+const cv=document.getElementById('att-anim-canvas');
+const c=cv.getContext('2d');
+
+let curPat=0, speed=1.0, running=false, paused=false;
+let animTime=0, lastTs=null, lastRaf=null;
+
+function eio(t){return t<0.5?2*t*t:-1+(4-2*t)*t;}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function getState(pat,time){
+  const kf=pat.keyframes;
+  const ct=Math.min(time,kf[kf.length-1].t);
+  let k0=kf[0],k1=kf[kf.length-1];
+  for(let i=0;i<kf.length-1;i++){
+    if(ct>=kf[i].t&&ct<=kf[i+1].t){k0=kf[i];k1=kf[i+1];break;}
+  }
+  const dt=k1.t-k0.t;
+  const tt=eio(dt>0?Math.max(0,Math.min(1,(ct-k0.t)/dt)):1);
+  return{
+    atk:k0.atk.map((p,i)=>[lerp(p[0],k1.atk[i][0],tt),lerp(p[1],k1.atk[i][1],tt)]),
+    def:k0.def.map((p,i)=>[lerp(p[0],k1.def[i][0],tt),lerp(p[1],k1.def[i][1],tt)]),
+    ball:[lerp(k0.ball[0],k1.ball[0],tt),lerp(k0.ball[1],k1.ball[1],tt)],
+  };
+}
+
+function phaseFor(pat,t){
+  const ph=pat.phases;
+  for(let i=ph.length-1;i>=0;i--) if(t>=ph[i].t) return ph[i];
+  return ph[0];
+}
+
+function drawArrow2(x1,y1,x2,y2,col,dashed,sz=9){
+  const dx=x2-x1,dy=y2-y1;
+  if(Math.hypot(dx,dy)<5) return;
+  c.save();
+  c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2.4;
+  if(dashed) c.setLineDash([8,6]);
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  c.setLineDash([]);
+  const a=Math.atan2(dy,dx);
+  c.beginPath();
+  c.moveTo(x2,y2);
+  c.lineTo(x2-sz*Math.cos(a-.42),y2-sz*Math.sin(a-.42));
+  c.lineTo(x2-sz*.4*Math.cos(a),y2-sz*.4*Math.sin(a));
+  c.lineTo(x2-sz*Math.cos(a+.42),y2-sz*Math.sin(a+.42));
+  c.closePath();c.fill();
+  c.restore();
+}
+
+function drawPlayer2(nx,ny,label,isAtk,hasBall,isHighlighted){
+  const R=12,cx=gx(nx),cy=gy(ny);
+  c.fillStyle='rgba(0,0,0,.45)';
+  c.beginPath();c.ellipse(cx+2,cy+3,R+1,R*.42,0,0,Math.PI*2);c.fill();
+  if(hasBall){
+    c.fillStyle='rgba(255,255,180,.22)';
+    c.beginPath();c.arc(cx,cy,R+11,0,Math.PI*2);c.fill();
+    c.save();c.strokeStyle='rgba(255,255,100,.5)';c.lineWidth=1.5;
+    c.beginPath();c.arc(cx,cy,R+11,0,Math.PI*2);c.stroke();c.restore();
+  }
+  if(isHighlighted&&!hasBall){
+    c.save();c.strokeStyle='rgba(0,255,160,.8)';c.lineWidth=2;
+    c.beginPath();c.arc(cx,cy,R+7,0,Math.PI*2);c.stroke();c.restore();
+  }
+  const isGK=label==='GK';
+  if(isAtk){
+    c.fillStyle=isGK?'#a09000':'#1a5a90';
+    c.beginPath();c.arc(cx,cy,R+2,0,Math.PI*2);c.fill();
+    c.fillStyle=isGK?'#f7e300':'#3b9ae1';
+    c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fill();
+  } else {
+    c.fillStyle=isGK?'#555':'#6a1010';
+    c.beginPath();c.arc(cx,cy,R+2,0,Math.PI*2);c.fill();
+    c.fillStyle=isGK?'#888':'#c03030';
+    c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fill();
+  }
+  c.fillStyle='#fff';c.font='bold 7.5px Arial';
+  c.textAlign='center';c.textBaseline='middle';
+  c.fillText(label,cx,cy);
+}
+
+function drawBall2(nx,ny){
+  const bx=gx(nx),by=gy(ny);
+  c.fillStyle='rgba(0,0,0,.4)';
+  c.beginPath();c.ellipse(bx+2,by+4,7,3.5,0,0,Math.PI*2);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(bx,by,6,0,Math.PI*2);c.fill();
+  c.strokeStyle='#333';c.lineWidth=1;c.stroke();
+  c.strokeStyle='#aaa';c.lineWidth=.7;
+  c.beginPath();c.moveTo(bx-3,by-4);c.lineTo(bx+3,by+4);c.stroke();
+  c.beginPath();c.moveTo(bx+3,by-4);c.lineTo(bx-3,by+4);c.stroke();
+}
+
+function drawPitch3(){
+  c.fillStyle='#0d2a10';c.fillRect(0,0,FW,FH);
+  for(let i=0;i<10;i++){
+    c.fillStyle=i%2===0?'#1a5e25':'#1e6b2b';
+    c.fillRect(PAD+i*PW/10,PAD,PW/10,PH);
+  }
+  // subtle half-space shading (opponent half only)
+  c.fillStyle='rgba(100,150,255,0.04)';
+  c.fillRect(PAD+PW*0.5,PAD+PH*0.17,PW*0.5,PH*0.17);
+  c.fillRect(PAD+PW*0.5,PAD+PH*0.66,PW*0.5,PH*0.17);
+  // central corridor
+  c.fillStyle='rgba(255,255,255,0.016)';
+  c.fillRect(PAD+PW*0.5,PAD+PH*0.34,PW*0.5,PH*0.32);
+
+  c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.5;
+  c.strokeRect(PAD,PAD,PW,PH);
+  c.beginPath();c.moveTo(FW/2,PAD);c.lineTo(FW/2,PAD+PH);c.stroke();
+  const cR=PH*.115;
+  c.beginPath();c.arc(FW/2,FH/2,cR,0,Math.PI*2);c.stroke();
+  c.fillStyle='rgba(255,255,255,.8)';
+  c.beginPath();c.arc(FW/2,FH/2,3,0,Math.PI*2);c.fill();
+  const pbW=PW*.155,pbH=PH*.54,pbY=(FH-pbH)/2;
+  c.strokeRect(PAD,pbY,pbW,pbH);c.strokeRect(PAD+PW-pbW,pbY,pbW,pbH);
+  const gbW=PW*.055,gbH=PH*.28,gbY=(FH-gbH)/2;
+  c.strokeRect(PAD,gbY,gbW,gbH);c.strokeRect(PAD+PW-gbW,gbY,gbW,gbH);
+  const gH=PH*.16,gW=11,gY=(FH-gH)/2;
+  c.fillStyle='rgba(255,255,255,.18)';
+  c.fillRect(PAD-gW,gY,gW,gH);c.fillRect(PAD+PW,gY,gW,gH);
+  c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;
+  c.strokeRect(PAD-gW,gY,gW,gH);c.strokeRect(PAD+PW,gY,gW,gH);
+  c.fillStyle='rgba(255,255,255,.8)';
+  [[PAD+PW*.11,FH/2],[PAD+PW*.89,FH/2]].forEach(([x,y])=>{
+    c.beginPath();c.arc(x,y,2.5,0,Math.PI*2);c.fill();
+  });
+  c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.5;
+  c.beginPath();c.arc(PAD+PW*.11,FH/2,cR*.62,-.85,.85);c.stroke();
+  c.beginPath();c.arc(PAD+PW*.89,FH/2,cR*.62,Math.PI-.85,Math.PI+.85);c.stroke();
+  const cr=10;
+  [[PAD,PAD,0,Math.PI/2],[PAD+PW,PAD,Math.PI/2,Math.PI],
+   [PAD,PAD+PH,-Math.PI/2,0],[PAD+PW,PAD+PH,Math.PI,-Math.PI/2]]
+  .forEach(([x,y,a1,a2])=>{c.beginPath();c.arc(x,y,cr,a1,a2);c.stroke();});
+}
+
+function drawFrame2(at){
+  const pat=PATTERNS[curPat];
+  const s=getState(pat,at);
+  const w=cv.width,h=cv.height;
+  c.save();c.scale(w/FW,h/FH);
+
+  drawPitch3();
+
+  // pass arrows
+  pat.passes.forEach(p=>{
+    if(at<p.t0||at>p.t1) return;
+    if(p.fi===p.ti) return;
+    const prog=(at-p.t0)/(p.t1-p.t0);
+    c.globalAlpha=0.90*(1-prog*0.50);
+    const src=s.atk[p.fi];
+    const dstS=getState(pat,p.t1);
+    drawArrow2(gx(src[0]),gy(src[1]),gx(dstS.atk[p.ti][0]),gy(dstS.atk[p.ti][1]),p.col,true,10);
+    c.globalAlpha=1;
+  });
+
+  // run arrows
+  pat.runs.forEach(r=>{
+    if(at<r.t0||at>r.t1) return;
+    const prog=(at-r.t0)/(r.t1-r.t0);
+    const alpha=0.82*Math.sin(prog*Math.PI);
+    c.globalAlpha=alpha;
+    const cur=s.atk[r.pi];
+    const dstS=getState(pat,r.t1);
+    const dst=dstS.atk[r.pi];
+    if(Math.hypot(dst[0]-cur[0],dst[1]-cur[1])>=0.018)
+      drawArrow2(gx(cur[0]),gy(cur[1]),gx(dst[0]),gy(dst[1]),r.col,false,11);
+    c.globalAlpha=1;
+  });
+
+  // find ball carrier & receiver
+  let ballIdx=-1,bestD=999;
+  s.atk.forEach((pos,i)=>{
+    const d=Math.hypot(pos[0]-s.ball[0],pos[1]-s.ball[1]);
+    if(d<bestD){bestD=d;ballIdx=i;}
+  });
+  let hlIdx=-1;
+  pat.passes.forEach(p=>{if(at>=p.t0&&at<=p.t1) hlIdx=p.ti;});
+
+  // draw teams
+  s.def.forEach((pos,i)=>drawPlayer2(pos[0],pos[1],DEF_LBL[i],false,false,false));
+  s.atk.forEach((pos,i)=>drawPlayer2(pos[0],pos[1],ATK_LBL[i],true,i===ballIdx,i===hlIdx&&i!==ballIdx));
+  drawBall2(s.ball[0],s.ball[1]);
+
+  // HUD — step pill
+  const ph=phaseFor(pat,at);
+  const swid=Math.max(70,ph.step.length*8.5+18);
+  c.fillStyle='rgba(0,8,24,.85)';
+  c.beginPath();c.roundRect(PAD,6,swid,22,5);c.fill();
+  c.fillStyle='#7ab8f0';c.font='bold 11px "Segoe UI",Arial';
+  c.textAlign='left';c.textBaseline='middle';
+  c.fillText(ph.step,PAD+8,17);
+
+  // label pill
+  const lwid=Math.max(120,ph.label.length*7+18);
+  c.fillStyle='rgba(0,8,24,.78)';
+  c.beginPath();c.roundRect(PAD,30,lwid,20,5);c.fill();
+  c.fillStyle='rgba(255,255,255,.78)';c.font='10px "Segoe UI",Arial';
+  c.textBaseline='middle';
+  c.fillText(ph.label,PAD+8,40);
+
+  // objective pill (bottom center)
+  const owid=Math.max(160,pat.objective.length*6.8+24);
+  c.fillStyle='rgba(0,8,24,.75)';
+  c.beginPath();c.roundRect((FW-owid)/2,FH-PAD-22,owid,20,5);c.fill();
+  c.fillStyle='rgba(0,230,140,.90)';c.font='bold 10px "Segoe UI",Arial';
+  c.textAlign='center';c.textBaseline='middle';
+  c.fillText(pat.objective,FW/2,FH-PAD-12);
+
+  // timer
+  const frozen=at>=pat.freeze;
+  c.fillStyle='rgba(0,8,24,.65)';
+  c.beginPath();c.roundRect(FW-PAD-62,6,56,22,5);c.fill();
+  c.fillStyle=frozen?'rgba(255,215,0,.7)':'rgba(255,255,255,.6)';
+  c.font='10px Arial';c.textAlign='right';c.textBaseline='middle';
+  c.fillText(frozen?'Restarting...':at.toFixed(1)+'s',FW-PAD-8,17);
+
+  // pattern index
+  c.fillStyle='rgba(0,8,24,.55)';
+  c.beginPath();c.roundRect(FW-PAD-62,30,56,20,5);c.fill();
+  c.fillStyle='rgba(255,215,0,.80)';c.font='bold 9px Arial';
+  c.textBaseline='middle';
+  c.fillText(`${curPat+1} / ${PATTERNS.length}`,FW-PAD-8,40);
+
+  c.restore();
+}
+
+// ─── Animation loop ───────────────────────────────────────────────────────────
+function rafLoop(ts){
+  if(!running) return;
+  if(!lastTs) lastTs=ts;
+  const delta=(ts-lastTs)/1000*speed;
+  lastTs=ts;
+  const pat=PATTERNS[curPat];
+  if(!paused){
+    animTime+=delta;
+    if(animTime>=pat.total) animTime=0; // auto-loop
+  }
+  drawFrame2(Math.min(animTime,pat.freeze+0.1));
+  lastRaf=requestAnimationFrame(rafLoop);
+}
+
+function startLoop(){
+  if(lastRaf){cancelAnimationFrame(lastRaf);lastRaf=null;}
+  lastTs=null;
+  lastRaf=requestAnimationFrame(rafLoop);
+}
+
+// ─── Canvas sizing ────────────────────────────────────────────────────────────
+function sizeCanvas2(){
+  const mw=window.innerWidth*0.96,mh=(window.innerHeight-120)*0.84;
+  const a=FW/FH;let w=mw,h=w/a;
+  if(h>mh){h=mh;w=h*a;}
+  cv.width=Math.round(w);cv.height=Math.round(h);
+  cv.style.width=cv.width+'px';cv.style.height=cv.height+'px';
+}
+
+// ─── Control UI ───────────────────────────────────────────────────────────────
+function updateUI(){
+  const pp=document.getElementById('att-playpause');
+  if(pp) pp.textContent=paused?'Resume Animation':'Pause Animation';
+  const pn=document.getElementById('att-patname');
+  if(pn){
+    const raw=PATTERNS[curPat].name;
+    const sub=raw.replace(/^Patterns*d+s*[–—-]+s*/i,'');
+    pn.textContent='Pattern '+(curPat+1)+' of '+PATTERNS.length+' — '+sub;
+  }
+  [0.5,1,2].forEach(s=>{
+    const b=document.getElementById('att-spd-'+s);
+    if(b) b.classList.toggle('att-spd-active',speed===s);
+  });
+}
+
+// ─── Open / close ─────────────────────────────────────────────────────────────
+const overlay2=document.getElementById('att-overlay');
+
+function openAnim2(){
+  sizeCanvas2();
+  overlay2.classList.add('open');
+  running=true;paused=false;animTime=0;
+  startLoop();updateUI();
+}
+function closeAnim2(){
+  running=false;paused=false;
+  overlay2.classList.remove('open');
+  if(lastRaf){cancelAnimationFrame(lastRaf);lastRaf=null;}
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-analysis').classList.add('active');
+}
+
+// ─── Event wiring ─────────────────────────────────────────────────────────────
+document.getElementById('att-close-btn').addEventListener('click',closeAnim2);
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closeAnim2();});
+window.addEventListener('resize',()=>{if(running) sizeCanvas2();});
+
+document.getElementById('nav-central-atk').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-central-atk').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_CENTRAL;
+  document.getElementById('att-anim-caption').textContent='4-3-3 Central Attacking Patterns — Click a pattern button to switch — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+document.getElementById('nav-crossing-atk').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-crossing-atk').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_CROSSING;
+  document.getElementById('att-anim-caption').textContent='4-3-3 Combination Crossing Attack (Right Side) — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+document.getElementById('att-playpause').addEventListener('click',()=>{
+  paused=!paused;lastTs=null;updateUI();
+});
+document.getElementById('att-restart').addEventListener('click',()=>{
+  animTime=0;lastTs=null;paused=false;updateUI();
+});
+document.getElementById('att-prev').addEventListener('click',()=>{
+  curPat=(curPat-1+PATTERNS.length)%PATTERNS.length;
+  animTime=0;lastTs=null;paused=false;updateUI();
+});
+document.getElementById('att-next').addEventListener('click',()=>{
+  curPat=(curPat+1)%PATTERNS.length;
+  animTime=0;lastTs=null;paused=false;updateUI();
+});
+[0.5,1,2].forEach(s=>{
+  document.getElementById('att-spd-'+s).addEventListener('click',()=>{
+    speed=s;lastTs=null;updateUI();
+  });
+});
+
+
+document.getElementById('nav-possession-atk').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-possession-atk').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_POSSESSION;
+  document.getElementById('att-anim-caption').textContent='4-3-3 Possession Build-up — 9 Tactical Phases — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+
+document.getElementById('nav-highpress-def').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-highpress-def').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_HIGHPRESS;
+  document.getElementById('att-anim-caption').textContent='4-3-3 High Press — Press, Bypass, Win — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+// end
+})();
+</script>
+</body>
+</html>

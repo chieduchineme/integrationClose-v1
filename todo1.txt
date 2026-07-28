@@ -1,0 +1,94 @@
+Your ball should obey:
+
+Velocity
+Acceleration/deceleration
+Pass speed
+Shot speed
+Bounce/friction
+
+____________________________________________________________
+
+when one player carries or runs with the ball forward towards the opposition goal; 
+    his team initializes an attacking pattern already defined in 
+    while the opposition team initializes a defensive pattern already defined in
+    all the players whose positions were defined in the pattern move gradually or perfor the expected action
+    the physics remember of each movement and action must be right
+
+a team can line up a formation all in their own half (formation spread across own half) or increase the spaces between the players to make it 
+correspond to fit both halves (formation spread across both halves) 
+
+00:00 - PreMatch - event 1
+PreMatch Activated :
+all players initial positioning is in their formations in their own halves 
+00:01 - 00:03 : Team A kicks off - event 2
+Kick off Activated :
+team that kicked off, first passes the ball between each other back to centerbacks or gk while their players advance to
+  create formation spread across both half 
+opposition team does the same
+00:04 : Team A initializes an attacking pattern;  Team B initializes an attacking pattern;
+00:05
+00:06
+00:07
+
+____________________________________________________________
+
+assuming all team play with the same formation,
+thus, players of all teams occupy the same formation roles.
+
+a real pitch can be divdided into few section 3 areas like in-possession team third, middle third and final third (that of the opposition) :
+- each of these third have to be divided into about 8 sections.
+- each of these sections must be clearly annotated
+
+list the names of all these sections
+
+a real game is made of states which can be understood as situations 
+about 1000000 situations occur in a football match
+the eventual section play also matters
+such as
+the goalkeeper taking a forward step with the ball in own third
+the goalkeeper passes to the left winger positioned in specific section
+the goalkeeper passes to the center back positioned in specific section
+the left back advances to a specified section of the pitch 
+
+write all 
+list a 10000 of these situations 
+
+
+each player in a role both for the team in-possession and out-of-possession can react to a situation in different ways
+- depending on the attacking or defensive strategy (which is composed of patterns)
+- each of the strategies initiate different possoible movements even from the same player position
+- this player's movement or/and action becomes a new situation
+
+
+- when choosing which within the final array in the nested loop, choose the same index for all other 21 players;
+- the index of each (re-)action within an attacking or defensive pattern 
+  for all the other 21 players must accumulate or combine to form a coordinated team action or movement
+- if a user were to choose one of the actions within a pattern (attacking or defensive), 
+  the matching index of the same pattern is automatically activated for the remaining 21 players.
+
+
+the success of each players' actions or movements is dependent on the 
+
+
+You can only attempt  an action, you cannot do an action 
+
+A player rating in terms of a specific skill is his percentage possibility of completing the attempt of that action
+
+it will be structured in the below format :
+lw :
+{
+  "the left back advances to a specified section of the pitch" : {
+   attacking : {
+    direct attacks : [make a run into a specific section of the pitch, withdraw to the touchline],
+    total football : [drift into the center of the pitch, swap positions with the center-forwards, withdraw to the touchline]
+   }
+   defensive : {
+    high press : [make a run towards the left-back, run into a specific section to block passing lane],
+    low block : [retreat into a specific section, make a run towards the left-back]
+   }
+  }
+  
+}
+
+yes; and the goalkeeper should never leavr 18 yard box
+no shooting fronm distance or outside the 18 yard box

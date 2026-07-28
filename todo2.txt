@@ -1,0 +1,242 @@
+
+C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop/docs/match_event_system.md
+
+You are a senior backend + simulation engineer working on a football (soccer) match simulation system integrated with a 2D live replay UI.
+
+The frontend is already implemented in React and renders match frames using interpolation and player/ball positions.
+
+### FRONTEND CONTEXT (already exists)
+
+The UI consumes this structure:
+
+* `SpectatorReplayFrame`
+
+  * minute, phase, possession, ball_zone
+  * ball_x, ball_y
+  * players: { playerId: { x, y, active } }
+  * events: array of match events
+
+It already includes:
+
+* frame interpolation (`interpolateFrame`)
+* ball trail rendering
+* player rendering with offsets (`playerAnimOffset`)
+* tactical indicator based on possession + ball zone
+
+So the frontend is stable — DO NOT redesign it unless absolutely necessary.
+
+---
+
+# 🎯 OBJECTIVE
+
+Design a **fully dynamic, emergent football match simulation backend** that generates realistic 90-minute matches that feed this UI.
+
+The simulation must NOT be scripted.
+
+It must be:
+
+* event-driven
+* physics-based
+* tactically stateful
+* emergent (not prewritten sequences)
+
+---
+
+# ⚽ CORE REQUIREMENTS
+
+## 1. Ball Physics (must be realistic)
+
+Ball must obey:
+
+* velocity
+* acceleration / deceleration
+* pass speed variability
+* shot power variability
+* bounce + friction
+* inertia across frames
+
+Ball movement must be continuous, not teleport-based.
+
+---
+
+## 2. Player Movement System
+
+Each player must have:
+
+* position (x,y)
+* velocity vector
+* role-based behavior (CB, CM, ST, etc.)
+* tactical state (pressing, holding shape, overlapping, etc.)
+
+Movement must be:
+
+* gradual
+* physics-consistent
+* influenced by team tactics and match state
+
+---
+
+## 3. Tactical System (critical)
+
+Teams must dynamically switch patterns:
+
+### Attacking patterns:
+
+* build-up (slow circulation)
+* direct attack
+* counterattack
+* overload left/right
+* possession control
+
+### Defensive patterns:
+
+* high press
+* mid block
+* low block
+* man marking triggers
+* zonal shifts
+
+Formation must dynamically:
+
+* compress into own half OR
+* expand across both halves depending on possession state
+
+---
+
+## 4. Event → Action → Physics Chain (core architecture)
+
+Match must be generated via hierarchical system:
+
+### EVENT
+
+Examples:
+
+* kickoff
+* possession change
+* press trigger
+* dribble attempt
+* shot
+* interception
+* foul
+
+### ACTIONS (triggered by events)
+
+Examples:
+
+* pass
+* run
+* press
+* drop back
+* overlap
+* shoot
+
+### PHYSICS RESULT
+
+Actions must update:
+
+* player velocities
+* ball trajectory
+* spatial formations
+
+AND produce new events recursively.
+
+---
+
+## 5. Emergent Simulation Rule
+
+A single action must influence:
+
+* space availability
+* opponent reaction
+* formation adjustment
+* next decision probabilities
+
+Example:
+Dribble forward → attracts press → opens passing lane → triggers overload → triggers counterpress
+
+---
+
+## 6. Match Timeline Generator
+
+System must generate full 90 minutes:
+
+Format:
+
+00:00 PreMatch Setup
+00:01–00:03 Kickoff circulation
+00:04 Tactical initialization
+...
+90:00 Match end
+
+BUT NOT scripted manually — instead generated from simulation engine state progression.
+
+---
+
+# 🧠 REQUIRED OUTPUT STRUCTURE
+
+You must propose:
+
+## A. Architecture Design
+
+* match engine loop
+* event queue system
+* physics integrator
+* tactical AI layer
+* frame builder (SpectatorReplayFrame output)
+
+---
+
+## B. Data Models
+
+Define:
+
+* PlayerState
+* BallState
+* TeamState
+* MatchState
+* Event
+* Action
+* Frame
+
+---
+
+## C. Simulation Loop (pseudo-code)
+
+Explain how each tick works:
+
+1. evaluate match state
+2. generate events
+3. resolve actions
+4. update physics
+5. output frame
+
+---
+
+## D. Integration Points (IMPORTANT)
+
+This must integrate into existing repo:
+
+* `C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\src-tauri\crates\ofm_core\src\live_match_manager.rs`
+* `C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\src-tauri\crates\engine\src\live_match`
+
+You may refactor or extend these modules and other parts that you deem fit freely.
+
+---
+
+## E. Output Goal
+
+The system should produce:
+
+* realistic match flow
+* emergent tactical behavior
+* believable player movement
+* physically consistent ball motion
+* frames compatible with current frontend without UI changes
+
+---
+
+# 🚨 KEY CONSTRAINT
+
+Do NOT propose a static scripted match generator.
+
+This must be a **live simulation engine producing frames dynamically**.

@@ -1,0 +1,108 @@
+- all the below are heavy modern soccer terminologies and should be interpreted as such
+- using a button on the page that saws positional analysis, with each miniFeature rep with a dropdown 
+based on the present position of the players (dragged or in-situ), create succesful-if-attempted :
+- - - passing triangles through the opposition
+- - - Passing lane detection through the opposition
+- - - attacking Overload detection within a carved out region/space
+- - - automatic attacking Overload detection should be a toast
+- - - within the overload, identifying the free man/men, 
+
+
+--- the Arsenal and Chelsea reset buttons and the Positional Analysis button should be on.
+--- the Positional Analysis dropdown should be draggable and movable.
+--- a player can only be a free man within an overload, not just any player
+--- passing triangle cannot involve the centerBacks and a goalkeeper
+--- this "defined area" should be automatically and constantly calculated every time a player's position changes from its in-situ formation 
+implement this also
+the defined area should be visualized clearly on the pitch
+this is a building block to an overload
+
+
+write a clear detailed prompt that would help claude implement perfectly this animation
+
+
+do the same with this :
+
+
+
+using HTML Canvas pitch and player representations as can be found in "C:\Users\chied\Downloads\ornery\others_open_source\integrationClose\index.html":
+
+Instead of 90 minutes full match :
+
+the user should be able to :
+- all the below are heavy modern soccer terminologies and should be interpreted as such
+- being able to set the players in both teams in any particular correct soccer formation which would be spread across both halves
+- draggable players
+
+- using a button on the page that saws positional analysis, with each miniFeature rep with a dropdown 
+based on the present position of the players (dragged or in-situ), create succesful-if-attempted :
+- - - passing triangles through the opposition
+- - - Passing lane detection through the opposition
+- - - attacking Overload detection within a carved out region/space
+- - - automatic attacking Overload detection should be a toast
+- - - within the overload, identifying the free man/men, 
+
+
+- - - Imagine moving one midfielder.
+Immediately:
+every triangle updates
+passing lanes change
+spacing score recalculates
+overloads appear/disappear
+with an option to save data at each resting point.
+
+
+
+
+
+- - - ask random questions to an llm (for now, local), based on the snapshot state like branch alternative outcomes ("what if pivot stayed deep"), possible passing or attacking combinatrions from there ...
+- - - Half-space (football term) animation within any sequence or moves
+also; there has to be an area of the ui dedicated to detailed text explanation of what is happening 
+
+
+
+- - - since it is possible to drag the player(s) on the pitch (2d circles) any where you want and then  
+ask random questions to an llm (for now, local), based on the snapshot state 
+like branch alternative outcomes ("what if pivot stayed deep"), possible passing or attacking combinatrions from there ...
+i want to integrate this into a tactics animation soccer app. but for now, the llm should be local. 
+give detailed steps for this; i probably should use ollama downloaded locally
+
+
+
+- all those attacking and defensive patterns, try implementing and animating them seperately.
+
+- if this works, then 9. Decision Simulator
+Freeze.
+Ask
+"What now?"
+Player clicks.
+Engine explains.
+
+
+
+
+B.) individual improvement platforms :
+
+ Software measures
+scan frequency
+scan timing
+head movement
+awareness
+
+instead af Arsenal vs Chelsea with players for the both teams statically written
+instead i need dynamically get the team choosable, the players, the formations via https://www.api-football.com/
+Implement this
+
+Also, the Pitch , players names , susbstitutes ... should only appear after the user picks two teams ;
+the user should only be mandated to pick two team on AI Tactics Assistant
+
+
+refactor this new set to react , fast api app for all; multiple backend app in the fastapi like ai assistant as one ackend and ....
+ask gpt how i can rebrand the open source project openfootball to be unique while fitting the project
+rebrand it
+given the open source project openfootball  is in react and rust  and the other tactical football os app is in react and python fastapi, 
+how do I integrate both; give detailed steps
+
+
+videos to test the personal improvement stuff
+add background music whern app is playing

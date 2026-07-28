@@ -1,0 +1,4 @@
+.toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%) translateY(14px);background:#071420;border:1px solid var(--accent);border-radius:7px;padding:10px 20px;font-size:11px;color:var(--text);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;z-index:300;min-width:220px;text-align:center;box-shadow:0 4px 20px #000a}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-title{font-weight:700;color:#7ab8f0;margin-bottom:2px}
+.toast-body{color:var(--muted)}

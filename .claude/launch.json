@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tactics-backend",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "uvicorn", "--app-dir", "backend", "main:app", "--port", "8000", "--reload", "--reload-dir", "backend", "--reload-exclude", ".cache/*"],
+      "port": 8000
+    },
+    {
+      "name": "tactics-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "mine"],
+      "port": 5173
+    }
+  ]
+}

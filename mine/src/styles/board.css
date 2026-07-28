@@ -1,0 +1,31 @@
+.main-layout{display:flex;flex:1;overflow:hidden;min-height:0}
+.squad-panel{width:150px;min-width:120px;overflow-y:auto;background:var(--panel);flex-shrink:0;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.squad-panel::-webkit-scrollbar{width:4px}
+.squad-panel::-webkit-scrollbar-thumb{background:var(--border)}
+.squad-away{border-left:1px solid var(--border)}.squad-home{border-right:1px solid var(--border)}
+.squad-header{padding:6px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:center;position:sticky;top:0;z-index:1}
+.squad-section{padding:2px 0}
+.squad-player{display:flex;align-items:center;gap:3px;padding:3px 7px;font-size:11px;user-select:none}
+.squad-player:hover{background:rgba(255,255,255,.07)}
+.bench{color:var(--muted)}
+.p-pos{color:var(--muted);font-size:9px;width:22px;flex-shrink:0}
+.p-num{width:18px;text-align:right;flex-shrink:0;font-weight:600;font-size:11px}
+.p-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.squad-div{text-align:center;padding:3px 6px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:3px 0}
+
+.field-section{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:6px;gap:4px;min-width:0}
+
+.top-toolbar{display:flex;align-items:center;gap:7px;flex-shrink:0;padding:0 2px}
+.ctrl-btn{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;transition:background .15s}
+.ctrl-btn:hover{background:#4a9ff4}
+.ctrl-btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+.ctrl-btn.secondary:hover{background:rgba(255,255,255,.08)}
+.ctrl-spacer{flex:1}
+.pos-label{font-size:10px;color:var(--muted)}
+.ana-btn{background:#1a3050;color:#7ab8f0;border:1px solid var(--border);border-radius:4px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;flex-shrink:0}
+.ana-btn:hover,.ana-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+#fc{width:100%;display:block;border-radius:6px;flex:1;min-height:0;cursor:default}
+#fc.dragging{cursor:grabbing}
+
+@media(max-width:640px){.squad-panel{display:none}.field-section{padding:4px}.tac-sidebar-wrap{display:none}}

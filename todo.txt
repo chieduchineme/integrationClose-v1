@@ -1,0 +1,57 @@
+C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\src\components\match\MatchLive.tsx modifications :
+the movements of the players in the matches is not visually coordinated; 
+it shoud in fact follow patterns of play that govern on the ball, o0ff the ball actions and movements of each player
+Use C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop2\patterns_of_play 
+to modify the functionality to create a more visuallly understandable match within the spectator mode
+
+
+the tine of the match counts in minutes instead of seconds; 
+so it is impossible to see the actions or patterns of play at all, no ball carrying or events; 
+the ball and players moving in uncoordinated fashion ;
+the details for patterns of play should be by the side explaining the movements of the players second by second; 
+both for the offensive and defensive team
+
+
+map specific files in patterns_of_play to numeric behavior parameters (thresholds, push strengths) 
+and apply team-specific strategies automatically. This would produce richer, pattern-driven movement.
+refine the textual analysis to generate human-friendly descriptions (e.g., "Home pressing in midfield", "Away holding wide") 
+using pattern rules.
+
+
+
+pub(super) fn play_minute<R: Rng>(&mut self, rng: &mut R) -> MinuteResult {
+  C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\src-tauri\crates\engine\src\live_match\simulation.rs :
+
+C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\src-tauri\crates\ofm_core\src\live_match_manager.rs :
+
+and any other that need modifications both in src-tauri(backend) and src(ui)
+the ai engine governing play needs to be replayed with these attcking systems; 
+and these patterns of play should be visible via the coherent player's and the balls movements on the visualized pitch . 
+implement this
+
+- needs to include the patterns of play and other things that would make the players move like in a real match
+
+
+C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\src-tauri\crates\ofm_core\src\live_match_manager.rs :
+- In this file is where the magic of all the live match happens
+
+
+in C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\patterns_of_play, i created patterns of play for both the team in possession (attacking) and the team without (defensive)
+this coordinates the movement of the players on the pitch. write a rust folder in src-tauri that represent this. usable in 
+LiveMatchSession to replace AI decision functionality in live_match_manager.rs
+
+
+no, 
+each attacking pattern comprises of movement and/actions of one or multiple players in specified positions
+This is detailed in the files in C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\patterns_of_play\attacking
+there should be a rust file for each of these files in each specifying the movement and actions of the player(s) like lw, cm ... 
+and the direction and distance of their movement among other physics details that would make it feel like a real match
+
+these attacking patterns are categorized into attacking forms
+logically combine multiple attacking forms into one single “elite attacking tactical system”. 
+different logical combinations yield different elite tactical attacking systems.
+these can be seen in C:\Users\chied\Downloads\ornery\others_open_source\openfootmanager-develop\patterns_of_play\attacking_systems
+there should be a rust file for each of these systems governing how the combinations of how these already defined in the patterns rust file above come together
+teams like manchester city and liverpool employ one of these elite tactical attacking systems
+
+implement these

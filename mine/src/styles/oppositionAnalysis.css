@@ -1,0 +1,203 @@
+/* ── Opposition Video Analysis overlay ── */
+#oppo-overlay{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.94);display:none;flex-direction:column;padding:14px 18px 10px}
+#oppo-overlay.open{display:flex}
+#oppo-topbar{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-bottom:8px}
+#oppo-title{color:#7ab8f0;font-size:13px;font-weight:800;letter-spacing:.4px}
+.oppo-topbar-spacer{flex:1}
+.oppo-queue-hint{font-size:11px;color:var(--muted)}
+.oppo-count-badge{font-size:10px;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--border);padding:4px 9px;border-radius:10px}
+.oppo-upload-btn{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:6px 12px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-block}
+.oppo-upload-btn:hover{background:#4a9ff4}
+.oppo-btn{background:rgba(20,40,70,.85);color:#ccddf0;border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:6px 12px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-block}
+.oppo-btn:hover{background:rgba(42,127,212,.7);color:#fff;border-color:rgba(42,127,212,.8)}
+.oppo-btn:disabled{opacity:.4;cursor:default}
+.oppo-btn.secondary{background:rgba(255,255,255,.05)}
+.oppo-btn.save{background:#1f8a4c;border-color:#1f8a4c}
+.oppo-btn.save:hover{background:#26a55c}
+#oppo-close-btn{background:rgba(0,0,0,.7);color:#ccd;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:6px 14px;cursor:pointer;font-size:12px}
+#oppo-close-btn:hover{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(30,30,60,.9)}
+
+#oppo-main{flex:1;display:flex;gap:12px;min-height:0}
+#oppo-video-wrap{position:relative;flex:1.3;display:flex;align-items:center;justify-content:center;background:#050d18;border-radius:8px;overflow:hidden;min-width:0}
+.oppo-video{max-width:100%;max-height:100%;display:block}
+.oppo-empty-hint{color:var(--muted);font-size:12px;text-align:center;padding:20px;line-height:1.6}
+
+#oppo-board-wrap{width:320px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+#oppo-canvas{width:100%;aspect-ratio:840/540;border-radius:6px;background:#0d2a10;cursor:default}
+.oppo-board-controls{display:flex;flex-direction:column;gap:6px;background:#0a1928;border:1px solid var(--border);border-radius:7px;padding:9px}
+.oppo-control-row{display:flex;gap:6px}
+.oppo-control-row label{font-size:10px;color:var(--muted);align-self:center}
+.oppo-select{flex:1;background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:4px;padding:5px 7px;font-size:11px}
+.oppo-text-input{width:100%;background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:4px;padding:6px 8px;font-size:11px;font-family:inherit}
+.oppo-assist-error{font-size:10px;color:#e74c3c}
+
+.oppo-insights{width:320px;flex-shrink:0;background:#0a1928;border:1px solid var(--border);border-radius:7px;padding:10px;overflow-y:auto;color:var(--text)}
+.oppo-insight-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;padding:3px 0}
+.oppo-insight-row span{color:var(--muted)}
+.oppo-insight-detail{font-size:10.5px;color:var(--muted);line-height:1.4;padding:2px 0 6px}
+.oppo-approach-badge{display:inline-block;font-size:11px;font-weight:800;padding:4px 10px;border-radius:10px;background:rgba(231,142,29,.18);color:#f0a530;margin:2px 0}
+.oppo-trigger-list{display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+.oppo-trigger-row{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:5px 8px}
+.oppo-trigger-label{font-size:10.5px;font-weight:800;color:#7ab8f0;display:block;margin-bottom:2px}
+.oppo-bullet-list{padding:0 0 6px 16px;margin:0;display:flex;flex-direction:column;gap:4px}
+.oppo-bullet-list li{font-size:10.5px;color:var(--text);line-height:1.4}
+
+#oppo-snap-panel{width:280px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.oppo-snap-list{flex:1;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
+.oppo-empty{font-size:10.5px;color:var(--muted);padding:6px 0}
+.oppo-snap-row{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:5px 8px;font-size:10px}
+.oppo-snap-idx{color:var(--muted);width:14px}
+.oppo-snap-time{color:var(--muted);width:34px}
+.oppo-snap-type{font-size:9px;font-weight:700;text-transform:uppercase;padding:1px 5px;border-radius:3px}
+.oppo-snap-type-attacking{background:rgba(46,204,113,.18);color:#3ee08a}
+.oppo-snap-type-defensive{background:rgba(52,152,219,.18);color:#5aa9e6}
+.oppo-snap-outcome{font-size:9px;font-weight:700;text-transform:uppercase;padding:1px 5px;border-radius:3px}
+.oppo-snap-outcome-successful{background:rgba(46,204,113,.18);color:#3ee08a}
+.oppo-snap-outcome-unsuccessful{background:rgba(231,76,60,.18);color:#e74c3c}
+.oppo-snap-outcome-neutral{background:rgba(255,255,255,.06);color:var(--muted)}
+.oppo-snap-label{flex:1;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oppo-snap-remove{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1}
+.oppo-snap-remove:hover{color:#e74c3c}
+
+/* ── Animation + commentary overlay ── */
+#oppo-anim-overlay{position:fixed;inset:0;z-index:650;background:rgba(0,0,0,.96);display:none;flex-direction:column;padding:14px 18px}
+#oppo-anim-overlay.open{display:flex}
+#oppo-anim-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#oppo-anim-title{color:#7ab8f0;font-size:13px;font-weight:800}
+#oppo-anim-close{background:rgba(0,0,0,.7);color:#ccd;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:6px 14px;cursor:pointer;font-size:12px}
+#oppo-anim-close:hover{color:#fff;border-color:rgba(255,255,255,.5)}
+#oppo-anim-body{flex:1;display:flex;gap:14px;min-height:0}
+#oppo-anim-canvas-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0}
+.oppo-anim-controls{display:flex;gap:6px;align-items:center}
+.oppo-anim-controls .active{background:rgba(42,127,212,.35)!important}
+#oppo-anim-commentary{width:300px;flex-shrink:0;background:#0a1928;border:1px solid var(--border);border-radius:8px;padding:12px;overflow-y:auto;color:var(--text)}
+.oppo-commentary-title{font-size:11px;font-weight:800;color:#7ab8f0;margin-bottom:10px;line-height:1.4}
+.oppo-commentary-body{display:flex;flex-direction:column;gap:8px}
+.oppo-commentary-row{display:flex;flex-direction:column;gap:2px;font-size:11px}
+.oppo-commentary-row span{color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.4px}
+.oppo-commentary-row-detail{font-size:10.5px;color:var(--muted);line-height:1.4;margin-top:-4px}
+.oppo-commentary-legend{margin-top:8px;font-size:9.5px;color:var(--muted);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.oppo-legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.oppo-legend-dot.positive{background:rgba(60,230,140,.9)}
+.oppo-legend-dot.negative{background:rgba(235,70,70,.9)}
+
+/* ── Aggregate Report ── */
+.oppo-agg-backdrop{position:fixed;inset:0;z-index:700;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+.oppo-agg-panel{width:560px;max-height:82vh;overflow-y:auto;background:#0a1928;border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 40px #000c}
+.oppo-agg-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:#0a1928;z-index:1}
+.oppo-agg-title{font-size:13px;font-weight:800;color:#7ab8f0}
+.oppo-agg-body{padding-bottom:6px}
+.oppo-agg-list{display:flex;flex-direction:column;gap:5px;padding:0 12px 14px}
+.oppo-agg-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:6px 9px;font-size:11px}
+.oppo-agg-row-label{flex:1;color:var(--text)}
+.oppo-agg-row-meta{color:var(--muted);font-size:10px}
+
+/* ── Mode tabs (Manual digitization vs Automatic Pipeline Analysis) ── */
+.oppo-mode-tabs{display:flex;gap:6px;margin-bottom:8px;flex-shrink:0}
+.oppo-mode-tab{background:rgba(255,255,255,.04);color:var(--muted);border:1px solid var(--border);border-radius:6px;padding:7px 14px;font-size:11.5px;font-weight:700;cursor:pointer}
+.oppo-mode-tab:hover{color:var(--text)}
+.oppo-mode-tab.active{background:rgba(42,127,212,.28);color:#fff;border-color:rgba(42,127,212,.7)}
+
+/* ── Automatic Pipeline Analysis panel ── */
+#oppo-auto-panel{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0;overflow-y:auto}
+.oppo-auto-controls{display:flex;flex-direction:column;gap:8px;background:#0a1928;border:1px solid var(--border);border-radius:7px;padding:10px;flex-shrink:0}
+.oppo-auto-controls-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.oppo-begin-analysis-btn{background:#1f8a4c;border-color:#1f8a4c}
+.oppo-begin-analysis-btn:hover{background:#26a55c}
+
+.oppo-segment-chevron{color:var(--muted);width:10px;flex-shrink:0}
+.oppo-segment-expand{background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 7px;flex-shrink:0}
+.oppo-segment-expand:hover{color:#fff;border-color:rgba(42,127,212,.8)}
+
+/* ── Analysis progress transparency (tracking / episodes / build stages) ── */
+.oppo-progress-panel{display:flex;flex-direction:column;gap:6px;background:#0a1928;border:1px solid var(--border);border-radius:7px;padding:10px;flex-shrink:0}
+.oppo-progress-head{font-size:11px;font-weight:800;color:#7ab8f0}
+.oppo-progress-bar-track{width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.oppo-progress-bar-fill{height:100%;background:linear-gradient(90deg,#2a7fd4,#3ee08a);transition:width .15s ease-out}
+.oppo-progress-detail{font-size:10.5px;color:var(--muted);line-height:1.4}
+.oppo-episode-list{display:flex;flex-direction:column;gap:4px;max-height:160px;overflow-y:auto}
+.oppo-episode-row{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:5px 8px;font-size:10.5px}
+.oppo-episode-idx{color:var(--muted);width:14px;flex-shrink:0}
+.oppo-episode-team{font-weight:700;color:var(--text);flex-shrink:0}
+.oppo-episode-time{color:var(--muted);flex-shrink:0}
+.oppo-episode-samples{color:var(--muted);flex-shrink:0}
+.oppo-episode-formation{color:var(--muted);flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.oppo-coverage-gaps{display:flex;flex-direction:column;gap:4px;margin-top:2px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);max-height:160px;overflow-y:auto}
+.oppo-coverage-gaps-head{font-size:10.5px;font-weight:700;color:#f0c030}
+.oppo-coverage-gap{display:flex;gap:8px;font-size:10px;line-height:1.4}
+.oppo-coverage-gap-time{color:#f0c030;font-weight:700;flex-shrink:0}
+.oppo-coverage-gap-reason{color:var(--muted)}
+
+.oppo-save-prompt{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(240,192,48,.08);border:1px solid rgba(240,192,48,.35);border-radius:6px;padding:8px 10px;font-size:10.5px;color:var(--text)}
+.oppo-save-prompt-actions{display:flex;gap:6px;flex-shrink:0}
+
+/* ── Saved Trackings compartment ── */
+.oppo-saved-trackings{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid var(--border)}
+.oppo-saved-table{display:flex;flex-direction:column;gap:6px}
+.oppo-saved-row{background:#0a1928;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.oppo-saved-row.open{border-color:rgba(42,127,212,.6)}
+.oppo-saved-row-head{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer}
+.oppo-saved-row-head:hover{background:rgba(255,255,255,.03)}
+.oppo-saved-name{font-weight:700;color:#7ab8f0;font-size:11.5px;white-space:nowrap}
+.oppo-saved-time{color:var(--muted);font-size:10.5px;white-space:nowrap}
+.oppo-saved-count{flex:1;text-align:right;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.oppo-saved-row-body{padding:0 12px 12px}
+
+/* ── Tactical Sequence Report (per-team, per-sequence breakdown) ── */
+.oppo-seq-report{display:flex;flex-direction:column;gap:18px}
+.oppo-seq-team-block{display:flex;flex-direction:column;gap:8px}
+.oppo-seq-team-heading{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:#7ab8f0;text-transform:uppercase;letter-spacing:.4px;padding-bottom:2px;border-bottom:1px solid var(--border)}
+.oppo-kit-icon{flex-shrink:0;display:block}
+.oppo-seq-card{background:#0a1928;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.oppo-seq-card.open{border-color:rgba(42,127,212,.6)}
+.oppo-seq-head{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer}
+.oppo-seq-head:hover{background:rgba(255,255,255,.03)}
+.oppo-seq-title{font-weight:700;color:var(--text);font-size:11.5px;white-space:nowrap}
+.oppo-seq-time{color:var(--muted);font-size:10.5px;white-space:nowrap}
+.oppo-seq-type-badge{flex:1;text-align:right;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;padding:3px 8px;border-radius:10px;white-space:nowrap;margin-left:auto}
+.oppo-seq-type-atk{background:rgba(46,204,113,.18);color:#3ee08a}
+.oppo-seq-type-atk-trans{background:rgba(240,192,48,.18);color:#f0c030}
+.oppo-seq-type-atk-dir{background:rgba(46,204,113,.12);color:#7fe0a8}
+.oppo-seq-type-atk-buildup{background:rgba(122,184,240,.18);color:#7ab8f0}
+.oppo-seq-type-def{background:rgba(52,152,219,.18);color:#5aa9e6}
+.oppo-seq-type-def-trans{background:rgba(231,76,60,.18);color:#e74c3c}
+.oppo-seq-body{padding:0 12px 12px}
+.oppo-seq-players{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.oppo-seq-players-label{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-right:2px}
+.oppo-seq-players-empty{font-size:10.5px;color:var(--muted);font-style:italic}
+.oppo-seq-player-chip{font-size:10px;font-weight:700;color:#7ab8f0;background:rgba(122,184,240,.12);border:1px solid rgba(122,184,240,.3);border-radius:9px;padding:2px 8px}
+.oppo-seq-insights-label{display:block;font-size:11px;font-weight:800;color:#7ab8f0;letter-spacing:.2px;margin:10px 0 6px}
+.oppo-tactics-panel{display:flex;flex-direction:column;gap:8px;background:#0a1928;border:1px solid var(--border);border-radius:7px;padding:10px;flex-shrink:0}
+.oppo-tactics-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.oppo-tactics-btn.active{background:rgba(42,127,212,.7);color:#fff;border-color:rgba(42,127,212,.8)}
+
+.oppo-seq-narrative{font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;font-size:12.5px;line-height:1.75;color:var(--text);margin:0 0 10px;white-space:pre-wrap;letter-spacing:.1px}
+.oppo-seq-narrative-loading{font-family:inherit;color:var(--muted);font-style:italic}
+
+/* ── Sequence filmstrip (every captured frame in the sequence) ── */
+.oppo-filmstrip{display:flex;gap:6px;overflow-x:auto;padding:6px 0 4px}
+.oppo-filmstrip-frame{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.oppo-filmstrip-frame img{width:96px;height:auto;border-radius:4px;border:1px solid var(--border);display:block;background:#000}
+.oppo-filmstrip-time{font-size:9px;color:var(--muted)}
+.oppo-filmstrip-empty{font-size:10.5px;color:var(--muted);font-style:italic;padding:4px 0}
+.oppo-seq-clip-video{width:100%;max-width:360px;display:block;border-radius:6px;border:1px solid var(--border);background:#000;margin-bottom:4px}
+
+/* ── Calibration overlay ── */
+.cal-overlay{position:absolute;inset:0;z-index:30;display:flex}
+.cal-overlay-click{flex:1;position:relative;cursor:crosshair}
+.cal-marker{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.cal-marker-dot{width:10px;height:10px;border-radius:50%;background:#f0c030;border:2px solid #0d1b2a;box-shadow:0 0 0 1px #f0c030}
+.cal-marker-label{font-size:8px;color:#f0c030;background:#0d1b2aee;padding:1px 4px;border-radius:3px;margin-top:2px;white-space:nowrap}
+.cal-panel{width:260px;flex-shrink:0;background:#0a1928;border-left:1px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:9px}
+.cal-title{font-size:12px;font-weight:800;color:var(--text)}
+.cal-hint{font-size:10.5px;color:var(--muted);line-height:1.4}
+.cal-select{background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:5px;padding:6px 8px;font-size:11px}
+.cal-progress{font-size:10px;color:var(--muted)}
+.cal-error{font-size:10.5px;color:#e74c3c}
+.cal-actions{display:flex;gap:8px;margin-top:4px}
+.cal-btn{flex:1;background:var(--accent);color:#fff;border:none;border-radius:5px;padding:7px 0;font-size:11.5px;font-weight:700;cursor:pointer}
+.cal-btn:hover{background:#4a9ff4}
+.cal-btn:disabled{opacity:.4;cursor:default}
+.cal-btn.secondary{background:rgba(255,255,255,.06);color:var(--text)}
+.cal-btn.secondary:hover{background:rgba(255,255,255,.1)}

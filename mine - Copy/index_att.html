@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arsenal vs Chelsea &mdash; Tactical Board</title>
+<style>
+:root{--bg:#0d1b2a;--panel:#0f2035;--border:#1a3050;--text:#ccddf0;--muted:#4a6080;--accent:#2a7fd4;--gold:#f0c030}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Arial,sans-serif;font-size:13px;display:flex;flex-direction:column}
+
+.scoreboard{background:var(--panel);border-bottom:2px solid var(--border);padding:10px 16px 8px;text-align:center;flex-shrink:0}
+.league-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.sb-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.sb-team{flex:1;max-width:280px}
+.sb-home{text-align:right}.sb-away{text-align:left}
+.team-name{font-size:20px;font-weight:800;letter-spacing:.5px;margin-bottom:5px}
+.sb-home .team-name{color:#ef5555}.sb-away .team-name{color:#5599ee}
+.sb-sep{min-width:60px;text-align:center;font-size:20px;color:var(--muted);font-weight:300;flex-shrink:0}
+.form-select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;width:120px;appearance:none;-webkit-appearance:none;text-align:center}
+.form-select:focus{outline:none;border-color:var(--accent)}
+.sb-home .form-select{float:right}.sb-away .form-select{float:left}
+.hint-line{color:var(--muted);font-size:10px;margin-top:6px;letter-spacing:.3px}
+
+/* ── Team search / picker ── */
+.team-pick-wrap{position:relative;width:100%;max-width:280px}
+.sb-home .team-pick-wrap{margin-left:auto}
+.team-search{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:7px 10px;font-size:13px;font-weight:600}
+.team-search:focus{outline:none;border-color:var(--accent)}
+.team-results{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#0a1928;border:1px solid var(--border);border-radius:6px;max-height:220px;overflow-y:auto;z-index:50;display:none;box-shadow:0 8px 24px #000a;text-align:left}
+.team-results.open{display:block}
+.team-result-item{display:flex;align-items:center;gap:8px;padding:6px 9px;font-size:11.5px;cursor:pointer}
+.team-result-item:hover{background:rgba(255,255,255,.07)}
+.team-result-item img{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.team-result-empty{padding:8px 9px;font-size:11px;color:var(--muted)}
+.team-name-row{display:flex;align-items:center;gap:7px}
+.sb-home .team-name-row{justify-content:flex-end}
+.team-logo{width:22px;height:22px;object-fit:contain}
+.team-change-btn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:50%;width:18px;height:18px;font-size:12px;line-height:1;cursor:pointer;flex-shrink:0}
+.team-change-btn:hover{color:#e74c3c;border-color:#e74c3c}
+
+/* ── View states: landing app vs tactical board ── */
+body.view-landing .scoreboard,body.view-landing .main-layout{display:none}
+body.view-board #landing-screen{display:none}
+
+/* ── Landing screen (Soccer OS) ── */
+#landing-screen{height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:40px 24px 60px;background:radial-gradient(circle at 50% -10%,#132845 0%,var(--bg) 60%)}
+.ls-brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.ls-brand-icon{font-size:30px}
+.ls-brand-text{font-size:22px;font-weight:800;letter-spacing:.5px;color:var(--text)}
+.ls-brand-text b{color:var(--accent)}
+.ls-tagline{color:var(--muted);font-size:12.5px;margin-bottom:38px;letter-spacing:.3px;text-align:center;max-width:480px}
+.ls-grid{display:grid;grid-template-columns:repeat(2,minmax(220px,300px));gap:18px;width:100%;max-width:660px}
+@media(max-width:640px){.ls-grid{grid-template-columns:minmax(220px,340px)}}
+.ls-tile{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px 20px 18px;cursor:pointer;transition:border-color .15s,transform .15s,background .15s;display:flex;flex-direction:column;gap:8px}
+.ls-tile:hover{border-color:var(--accent);transform:translateY(-2px);background:#122238}
+.ls-tile-icon{font-size:26px}
+.ls-tile-title{font-size:14px;font-weight:800;color:var(--text);letter-spacing:.2px}
+.ls-tile-desc{font-size:11px;color:var(--muted);line-height:1.5}
+.ls-tile-badge{align-self:flex-start;font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;padding:2px 7px;border-radius:3px;background:rgba(42,127,212,.22);color:#7ab8f0;margin-top:2px}
+.ls-tile-badge.llm{background:rgba(0,200,120,.18);color:#4adb8a}
+.ls-tile-sub{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.ls-tile-subbtn{font-size:9.5px;font-weight:700;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--muted);border-radius:4px;padding:3px 8px;cursor:pointer}
+.ls-tile-subbtn:hover{background:rgba(42,127,212,.2);color:#7ab8f0;border-color:var(--accent)}
+.ls-footnote{margin-top:34px;color:var(--muted);font-size:10px;text-align:center;max-width:480px;line-height:1.6}
+.board-back-btn{cursor:pointer}
+
+/* ── Slide-out league/team drawer ── */
+#drawer-backdrop{position:fixed;inset:0;background:rgba(0,4,12,.55);z-index:399;opacity:0;pointer-events:none;transition:opacity .2s}
+#drawer-backdrop.open{opacity:1;pointer-events:auto}
+#team-drawer{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:92vw;background:#0a1928;border-left:1px solid var(--border);z-index:400;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.3,1);box-shadow:-8px 0 32px #000a}
+#team-drawer.open{transform:translateX(0)}
+.drawer-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.drawer-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#7ab8f0}
+.drawer-close{background:none;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:4px 10px;font-size:12px;cursor:pointer}
+.drawer-close:hover{color:#e74c3c;border-color:#e74c3c}
+.drawer-body{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:18px}
+.drawer-side-title{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.drawer-side-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.drawer-picked{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;padding:8px 10px}
+.drawer-picked img{width:26px;height:26px;object-fit:contain}
+.drawer-picked span{flex:1;font-size:12.5px;font-weight:700}
+.drawer-league-select{width:100%;background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:5px;padding:7px 9px;font-size:12px;margin-bottom:7px}
+.drawer-team-search{width:100%;background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:5px;padding:7px 9px;font-size:12px;margin-bottom:7px}
+.drawer-team-search:focus,.drawer-league-select:focus{outline:none;border-color:var(--accent)}
+.drawer-team-list{max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;background:#071420}
+.drawer-team-item{display:flex;align-items:center;gap:8px;padding:7px 9px;font-size:11.5px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04)}
+.drawer-team-item:last-child{border-bottom:none}
+.drawer-team-item:hover{background:rgba(255,255,255,.06)}
+.drawer-team-item img{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.drawer-team-item .dti-country{margin-left:auto;color:var(--muted);font-size:9.5px}
+.drawer-list-empty{padding:12px 9px;font-size:11px;color:var(--muted);text-align:center}
+.drawer-foot{padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.drawer-status{font-size:10.5px;color:var(--muted);min-height:14px}
+.drawer-status.error{color:#e74c3c}
+.drawer-continue-btn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:10px 0;font-size:12.5px;font-weight:700;cursor:pointer}
+.drawer-continue-btn:disabled{opacity:.4;cursor:default}
+.drawer-continue-btn:not(:disabled):hover{background:#4a9ff4}
+.drawer-usage{font-size:9px;color:var(--muted);text-align:center}
+
+.main-layout{display:flex;flex:1;overflow:hidden;min-height:0}
+.squad-panel{width:150px;min-width:120px;overflow-y:auto;background:var(--panel);flex-shrink:0;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.squad-panel::-webkit-scrollbar{width:4px}
+.squad-panel::-webkit-scrollbar-thumb{background:var(--border)}
+.squad-away{border-left:1px solid var(--border)}.squad-home{border-right:1px solid var(--border)}
+.squad-header{padding:6px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;text-align:center;position:sticky;top:0;z-index:1}
+.squad-section{padding:2px 0}
+.squad-player{display:flex;align-items:center;gap:3px;padding:3px 7px;font-size:11px;user-select:none}
+.squad-player:hover{background:rgba(255,255,255,.07)}
+.bench{color:var(--muted)}
+.p-pos{color:var(--muted);font-size:9px;width:22px;flex-shrink:0}
+.p-num{width:18px;text-align:right;flex-shrink:0;font-weight:600;font-size:11px}
+.p-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.squad-div{text-align:center;padding:3px 6px;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:3px 0}
+
+.field-section{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:6px;gap:4px;min-width:0}
+
+.top-toolbar{display:flex;align-items:center;gap:7px;flex-shrink:0;padding:0 2px}
+.ctrl-btn{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;transition:background .15s}
+.ctrl-btn:hover{background:#4a9ff4}
+.ctrl-btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+.ctrl-btn.secondary:hover{background:rgba(255,255,255,.08)}
+.ctrl-spacer{flex:1}
+.pos-label{font-size:10px;color:var(--muted)}
+.ana-btn{background:#1a3050;color:#7ab8f0;border:1px solid var(--border);border-radius:4px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;flex-shrink:0}
+.ana-btn:hover,.ana-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+#fc{width:100%;display:block;border-radius:6px;flex:1;min-height:0;cursor:default}
+#fc.dragging{cursor:grabbing}
+
+.ana-panel{position:fixed;top:120px;right:180px;width:272px;background:#0a1928;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px #000c;z-index:200;display:none;flex-direction:column;overflow:hidden;user-select:none}
+.ana-panel.open{display:flex}
+.ana-panel-head{background:#0f2035;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);cursor:move}
+.ana-panel-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#7ab8f0}
+.ana-save{background:#c0392b;color:#fff;border:none;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;width:50%;padding:5px 0;text-align:center;transition:background .15s}
+.ana-save:hover{background:#e74c3c}
+.ana-team-row{padding:7px 12px 5px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.ana-team-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.ana-feature-row{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.ana-feature-row:last-child{border-bottom:none}
+.ana-feat-label{font-size:11px;color:var(--text);flex:1}
+.ana-feat-sub{font-size:9.5px;color:var(--muted);display:block;margin-top:1px}
+.ana-select{background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:3px;padding:3px 7px;font-size:11px;cursor:pointer;min-width:80px}
+.ana-select:focus{outline:none;border-color:var(--accent)}
+
+.toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%) translateY(14px);background:#071420;border:1px solid var(--accent);border-radius:7px;padding:10px 20px;font-size:11px;color:var(--text);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;z-index:300;min-width:220px;text-align:center;box-shadow:0 4px 20px #000a}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-title{font-weight:700;color:#7ab8f0;margin-bottom:2px}
+.toast-body{color:var(--muted)}
+
+@media(max-width:640px){.squad-panel{display:none}.field-section{padding:4px}.tac-sidebar{display:none}}
+
+/* ── Tactical Sidebar ── */
+.tac-sidebar{width:168px;min-width:168px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;user-select:none;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.tac-sidebar::-webkit-scrollbar{width:4px}
+.tac-sidebar::-webkit-scrollbar-thumb{background:var(--border)}
+.tsb-brand{padding:13px 12px 11px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;flex-shrink:0}
+.tsb-brand-icon{font-size:18px;line-height:1}
+.tsb-brand-text{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);line-height:1.4}
+.tsb-section{padding:6px 0 2px}
+.tsb-section-label{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:4px 14px 2px}
+.tsb-item{display:flex;align-items:center;gap:8px;padding:8px 10px;margin:1px 6px;border-radius:5px;font-size:11px;font-weight:600;color:var(--text);cursor:pointer;transition:background .12s,color .12s}
+.tsb-item:hover{background:rgba(255,255,255,.07)}
+.tsb-item.active{background:rgba(42,127,212,.18);color:#7ab8f0}
+.tsb-item-icon{font-size:13px;flex-shrink:0;width:18px;text-align:center}
+.tsb-item-label{flex:1;line-height:1.3}
+.tsb-chevron{font-size:9px;color:var(--muted);transition:transform .2s;flex-shrink:0}
+.tsb-chevron.open{transform:rotate(180deg)}
+.tsb-sub{overflow:hidden;max-height:0;transition:max-height .22s ease}
+.tsb-sub.open{max-height:300px}
+.tsb-subitem{display:flex;align-items:center;gap:7px;padding:6px 10px 6px 34px;margin:1px 6px;border-radius:4px;font-size:10.5px;color:var(--muted);cursor:pointer;transition:background .12s,color .12s}
+.tsb-subitem:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.tsb-subitem.active{color:#4adb8a;background:rgba(0,220,100,.08)}
+.tsb-subitem.dimmed{opacity:.4;cursor:default;font-style:italic}
+.tsb-subitem.dimmed:hover{background:none;color:var(--muted)}
+.tsb-sub-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0;opacity:.7}
+.tsb-divider{border:none;border-top:1px solid var(--border);margin:6px 10px}
+.tsb-widget{margin:6px 10px 4px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:10px;color:var(--muted)}
+.tsb-widget-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:5px}
+.tsb-badge{display:inline-block;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;background:rgba(42,127,212,.3);color:#7ab8f0;vertical-align:middle;margin-left:4px}
+.tsb-badge.green{background:rgba(0,200,80,.2);color:#4adb8a}
+.tsb-badge.muted{background:rgba(255,255,255,.06);color:var(--muted)}
+
+/* ── Tactical Animation Overlay ── */
+#att-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+#att-overlay.open{display:flex}
+#att-anim-canvas{display:block;border-radius:7px;box-shadow:0 0 40px rgba(0,0,0,.8)}
+#att-anim-wrap{position:relative}
+#att-close-btn{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);color:#ccd;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:5px 12px;cursor:pointer;font-size:12px;font-family:'Segoe UI',Arial,sans-serif;transition:all .15s;z-index:1}
+#att-close-btn:hover{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(30,30,60,.9)}
+#att-anim-caption{color:rgba(255,255,255,.30);font-size:11px;font-family:'Segoe UI',Arial,sans-serif;letter-spacing:.4px}
+#att-controls{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}
+#att-patname{color:#7ab8f0;font-size:12px;font-weight:700;font-family:'Segoe UI',Arial,sans-serif;letter-spacing:.3px;max-width:600px;text-align:center}
+#att-ctrl-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.att-cbtn{background:rgba(20,40,70,.85);color:#ccddf0;border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Segoe UI',Arial,sans-serif;transition:all .15s}
+.att-cbtn:hover{background:rgba(42,127,212,.7);color:#fff;border-color:rgba(42,127,212,.8)}
+.att-cbtn.primary{background:rgba(42,127,212,.6);border-color:rgba(42,127,212,.9)}
+.att-cbtn.primary:hover{background:rgba(42,127,212,.9)}
+.att-spd-label{color:rgba(255,255,255,.4);font-size:11px;font-family:'Segoe UI',Arial,sans-serif;margin-left:4px}
+.att-spd-btn{background:rgba(20,40,70,.7);color:rgba(200,220,240,.65);border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:'Segoe UI',Arial,sans-serif;transition:all .15s}
+.att-spd-btn:hover{background:rgba(42,127,212,.5);color:#fff}
+.att-spd-active{background:rgba(42,127,212,.7)!important;color:#fff!important;border-color:rgba(42,127,212,.9)!important}
+
+/* ── AI Tactics Assistant ── */
+.ai-panel{position:fixed;top:120px;right:180px;width:300px;background:#0a1928;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 32px #000c;z-index:200;display:none;flex-direction:column;overflow:hidden;user-select:none}
+.ai-panel.open{display:flex}
+.ai-panel-head{background:#0f2035;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);cursor:move}
+.ai-panel-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#7ab8f0}
+.ai-close{background:#c0392b;color:#fff;border:none;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer;padding:4px 10px;text-align:center;transition:background .15s}
+.ai-close:hover{background:#e74c3c}
+.ai-body{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.ai-row{display:flex;align-items:center;gap:8px}
+.ai-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.ai-hint{font-size:9.5px;color:var(--muted);line-height:1.4}
+#ai-question{width:100%;min-height:60px;resize:vertical;background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:5px;padding:7px 8px;font-size:11.5px;font-family:inherit}
+#ai-question:focus{outline:none;border-color:var(--accent)}
+.ai-ask-btn{background:var(--accent);color:#fff;border:none;border-radius:5px;padding:8px 0;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s}
+.ai-ask-btn:hover{background:#4a9ff4}
+.ai-ask-btn:disabled{opacity:.5;cursor:default}
+.ai-status{font-size:10.5px;color:#7ab8f0;min-height:14px}
+.ai-status.error{color:#e74c3c}
+.ai-examples{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+.ai-example{font-size:10px;color:var(--muted);background:rgba(255,255,255,.04);border:1px solid transparent;border-radius:4px;padding:5px 7px;cursor:pointer;text-align:left}
+.ai-example:hover{background:rgba(42,127,212,.15);border-color:var(--border);color:var(--text)}
+
+/* ── Technique Analysis ── */
+#tech-overlay{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.94);display:none;flex-direction:column;padding:14px 18px 10px}
+#tech-overlay.open{display:flex}
+#tech-topbar{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-bottom:8px}
+#tech-title{color:#7ab8f0;font-size:13px;font-weight:800;letter-spacing:.4px;flex:1}
+.tech-select{background:#0f2035;color:var(--text);border:1px solid var(--border);border-radius:4px;padding:5px 9px;font-size:11.5px;cursor:pointer}
+.tech-upload-btn{background:var(--accent);color:#fff;border:none;border-radius:4px;padding:6px 12px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-block}
+.tech-upload-btn:hover{background:#4a9ff4}
+.tech-btn{background:rgba(20,40,70,.85);color:#ccddf0;border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:6px 12px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s}
+.tech-btn:hover{background:rgba(42,127,212,.7);color:#fff;border-color:rgba(42,127,212,.8)}
+.tech-btn:disabled{opacity:.4;cursor:default}
+#tech-close-btn{background:rgba(0,0,0,.7);color:#ccd;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:6px 14px;cursor:pointer;font-size:12px;transition:all .15s}
+#tech-close-btn:hover{color:#fff;border-color:rgba(255,255,255,.5);background:rgba(30,30,60,.9)}
+#tech-main{flex:1;display:flex;gap:14px;min-height:0}
+#tech-video-wrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center;background:#050d18;border-radius:8px;overflow:hidden;min-width:0}
+#tech-video{max-width:100%;max-height:100%;display:block}
+#tech-empty-hint{position:absolute;color:var(--muted);font-size:12px;text-align:center;padding:20px;line-height:1.6}
+#tech-skeleton-canvas{position:absolute;top:0;left:0;pointer-events:none}
+#tech-side-panel{width:300px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;color:var(--text)}
+.tech-box{background:#0a1928;border:1px solid var(--border);border-radius:7px;padding:10px 12px}
+.tech-box-title{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:#7ab8f0;margin-bottom:7px}
+#tech-readouts{font-size:11px;line-height:1.9;color:var(--muted)}
+#tech-readouts b{color:var(--text);font-weight:600}
+#tech-status{font-size:10.5px;color:#7ab8f0;min-height:14px;margin-top:6px}
+#tech-status.error{color:#e74c3c}
+#tech-feedback{font-size:11px;line-height:1.6}
+#tech-feedback .tf-score{font-size:22px;font-weight:800;color:#4adb8a}
+#tech-feedback .tf-summary{margin:6px 0 10px;color:var(--text)}
+#tech-feedback .tf-strength{color:#4adb8a;margin-bottom:3px}
+#tech-feedback .tf-issue{background:rgba(255,255,255,.03);border-left:2px solid #e0a020;border-radius:3px;padding:5px 8px;margin-bottom:6px}
+#tech-feedback .tf-issue b{color:#f0c030}
+#tech-feedback .tf-drill{color:var(--muted);font-style:italic}
+#tech-timeline-wrap{flex-shrink:0;margin-top:10px}
+#tech-timeline{position:relative;height:26px;background:#0a1928;border:1px solid var(--border);border-radius:4px;cursor:pointer;overflow:hidden}
+.tech-phase-band{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:rgba(255,255,255,.85);font-weight:700;text-transform:uppercase;letter-spacing:.4px;border-right:1px solid rgba(0,0,0,.4);overflow:hidden;white-space:nowrap}
+.tech-playhead{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;box-shadow:0 0 4px #fff}
+.tech-touch-mark{position:absolute;top:2px;bottom:2px;width:2px;background:rgba(255,255,255,.55)}
+#tech-transport{display:flex;align-items:center;gap:8px;margin-top:6px}
+#tech-time{font-size:10.5px;color:var(--muted);margin-left:auto}
+</style>
+</head>
+<body class="view-landing">
+
+<!-- ── Landing screen: Soccer OS ── -->
+<div id="landing-screen">
+  <div class="ls-brand">
+    <span class="ls-brand-icon">&#x2B21;</span>
+    <span class="ls-brand-text"><b>Soccer</b> OS</span>
+  </div>
+  <div class="ls-tagline">Your tactical operating system &mdash; break down positioning, attacking and defensive patterns, then ask an on-device AI to project a scenario on the pitch.</div>
+  <div class="ls-grid">
+    <div class="ls-tile" id="ls-tile-positional">
+      <div class="ls-tile-icon">&#x1F4CA;</div>
+      <div class="ls-tile-title">Positional Analysis</div>
+      <div class="ls-tile-desc">Real squads on a draggable pitch &mdash; passing triangles, open lanes and attacking overloads.</div>
+      <div class="ls-tile-badge">Pick 2 teams to enter</div>
+    </div>
+    <div class="ls-tile" id="ls-tile-attacking">
+      <div class="ls-tile-icon">&#9876;&#65039;</div>
+      <div class="ls-tile-title">Attacking Patterns</div>
+      <div class="ls-tile-desc">Scripted 4-3-3 attacking sequences &mdash; central play, crossing combinations, possession build-up.</div>
+      <div class="ls-tile-sub">
+        <button class="ls-tile-subbtn" data-pat="central">Central Attacks</button>
+        <button class="ls-tile-subbtn" data-pat="crossing">Crossing Attack</button>
+        <button class="ls-tile-subbtn" data-pat="possession">Possession Build-up</button>
+      </div>
+    </div>
+    <div class="ls-tile" id="ls-tile-defensive">
+      <div class="ls-tile-icon">&#128737;&#65039;</div>
+      <div class="ls-tile-title">Defensive Patterns</div>
+      <div class="ls-tile-desc">Scripted defensive shapes &mdash; press, bypass, win the ball back.</div>
+      <div class="ls-tile-sub">
+        <button class="ls-tile-subbtn" data-pat="highpress">High Press</button>
+      </div>
+    </div>
+    <div class="ls-tile" id="ls-tile-ai">
+      <div class="ls-tile-icon">&#x1F916;</div>
+      <div class="ls-tile-title">AI Tactics Assistant</div>
+      <div class="ls-tile-desc">Drag real players and the ball into a scenario, ask a question, and watch a local LLM animate its answer.</div>
+      <div class="ls-tile-badge llm">Pick 2 teams to enter</div>
+    </div>
+  </div>
+  <div class="ls-footnote">Team &amp; squad data via <b>api-football</b> (v3.football.api-sports.io) &mdash; cached locally to stay within the 100 requests/day plan.</div>
+</div>
+
+<header class="scoreboard">
+  <div class="league-label">
+    <span class="board-back-btn" id="board-back-btn" title="Back to Soccer OS">&larr; Menu</span>
+    &nbsp;&mdash;&nbsp; Tactical Board &mdash; Formation Editor
+  </div>
+  <div class="sb-row">
+    <div class="sb-team sb-home">
+      <div class="team-name-row" id="team-name-row-home">
+        <img class="team-logo" id="team-logo-home" alt="">
+        <div class="team-name" id="team-name-home">&mdash;</div>
+        <button class="team-change-btn" id="team-change-home" title="Pick a different team">&times;</button>
+      </div>
+      <select id="form-home" class="form-select" style="display:none"></select>
+    </div>
+    <div class="sb-sep">vs</div>
+    <div class="sb-team sb-away">
+      <div class="team-name-row" id="team-name-row-away">
+        <img class="team-logo" id="team-logo-away" alt="">
+        <div class="team-name" id="team-name-away">&mdash;</div>
+        <button class="team-change-btn" id="team-change-away" title="Pick a different team">&times;</button>
+      </div>
+      <select id="form-away" class="form-select" style="display:none"></select>
+    </div>
+  </div>
+  <div class="hint-line" id="hint-line">Select formations  -  Drag players to reposition  -  Drag the analysis panel to move it</div>
+</header>
+
+<div class="main-layout">
+
+  <!-- ── Tactical Sidebar ── -->
+  <nav class="tac-sidebar" id="tac-sidebar">
+    <div class="tsb-brand">
+      <span class="tsb-brand-icon">&#x2B21;</span>
+      <span class="tsb-brand-text">Tactical<br>Board</span>
+    </div>
+
+    <!-- Positional Analysis -->
+    <div class="tsb-section">
+      <div class="tsb-item active" id="nav-analysis" title="Tactical board with formation editor">
+        <span class="tsb-item-icon">&#x1F4CA;</span>
+        <span class="tsb-item-label">Positional Analysis</span>
+      </div>
+      <div class="tsb-sub open" id="nav-analysis-sub">
+        <div class="tsb-subitem" id="nav-show-analysis-panel">
+          <span class="tsb-sub-dot"></span>Analysis Panel
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- Attacking Patterns -->
+    <div class="tsb-section">
+      <div class="tsb-item" id="nav-atk" title="Attacking tactical patterns">
+        <span class="tsb-item-icon">⚔️</span>
+        <span class="tsb-item-label">Attacking Patterns</span>
+        <span class="tsb-chevron open" id="nav-atk-chev">&#9662;</span>
+      </div>
+      <div class="tsb-sub open" id="nav-atk-sub">
+        <div class="tsb-subitem" id="nav-central-atk">
+          <span class="tsb-sub-dot"></span>
+          Central Attacks <span class="tsb-badge green">4-3-3</span>
+        </div>
+        <div class="tsb-subitem" id="nav-crossing-atk">
+          <span class="tsb-sub-dot"></span>
+          Combination Crossing Attack <span class="tsb-badge green">4-3-3</span>
+        </div>
+        <div class="tsb-subitem" id="nav-possession-atk">
+          <span class="tsb-sub-dot"></span>
+          Possession Build-up <span class="tsb-badge green">4-3-3</span>
+        </div>
+        <div class="tsb-subitem dimmed">
+          <span class="tsb-sub-dot"></span>Counter Attack
+          <span class="tsb-badge muted">soon</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- Defensive Patterns -->
+    <div class="tsb-section">
+      <div class="tsb-item" id="nav-def" title="Defensive tactical patterns">
+        <span class="tsb-item-icon">🛡️</span>
+        <span class="tsb-item-label">Defensive Patterns</span>
+        <span class="tsb-chevron" id="nav-def-chev">&#9662;</span>
+      </div>
+      <div class="tsb-sub" id="nav-def-sub">
+        <div class="tsb-subitem dimmed">
+          <span class="tsb-sub-dot"></span>Mid Block
+          <span class="tsb-badge muted">soon</span>
+        </div>
+        <div class="tsb-subitem" id="nav-highpress-def">
+          <span class="tsb-sub-dot"></span>
+          High Press <span class="tsb-badge blue">4-3-3</span>
+        </div>
+        <div class="tsb-subitem dimmed">
+          <span class="tsb-sub-dot"></span>Low Block
+          <span class="tsb-badge muted">soon</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- AI Tactics Assistant -->
+    <div class="tsb-section">
+      <div class="tsb-item" id="nav-ai" title="Ask a local LLM about the current board and animate its answer">
+        <span class="tsb-item-icon">&#x1F916;</span>
+        <span class="tsb-item-label">AI Tactics Assistant</span>
+      </div>
+      <div class="tsb-sub open">
+        <div class="tsb-subitem" id="nav-show-ai-panel">
+          <span class="tsb-sub-dot"></span>Ask AI Panel
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- Technique Analysis -->
+    <div class="tsb-section">
+      <div class="tsb-item" id="nav-technique" title="Break down dribbling, passing and shooting technique frame by frame">
+        <span class="tsb-item-icon">&#x1F3A5;</span>
+        <span class="tsb-item-label">Technique Analysis</span>
+      </div>
+      <div class="tsb-sub open">
+        <div class="tsb-subitem" id="nav-show-technique-panel">
+          <span class="tsb-sub-dot"></span>Open Technique Analyzer
+        </div>
+      </div>
+    </div>
+
+    <hr class="tsb-divider">
+
+    <!-- Info widget -->
+    <div class="tsb-widget">
+      <div class="tsb-widget-title">Current Match</div>
+      <div style="color:var(--text);font-weight:700;margin-bottom:2px" id="widget-matchup">No teams picked yet</div>
+      <div style="margin-top:4px">
+        <span style="font-size:9px;font-weight:700" id="widget-home-abbr"></span>
+        <span style="color:var(--muted);font-size:9px" id="widget-home-form"></span>
+      </div>
+      <div>
+        <span style="font-size:9px;font-weight:700" id="widget-away-abbr"></span>
+        <span style="color:var(--muted);font-size:9px" id="widget-away-form"></span>
+      </div>
+    </div>
+  </nav>
+
+  <aside class="squad-panel squad-home" id="squad-home"></aside>
+  <section class="field-section">
+    <div class="top-toolbar">
+      <button class="ctrl-btn" id="reset-home">↺ Home</button>
+      <button class="ctrl-btn" id="reset-away">↺ Away</button>
+      <button class="ctrl-btn secondary" id="reset-both">↺ Both</button>
+      <div class="ctrl-spacer"></div>
+      <span class="pos-label" id="pos-label"></span>
+    </div>
+    <canvas id="fc"></canvas>
+  </section>
+  <aside class="squad-panel squad-away" id="squad-away"></aside>
+</div>
+
+<div class="ana-panel" id="ana-panel">
+  <div class="ana-panel-head" id="ana-panel-head">
+    <span class="ana-panel-title">📊 Positional Analysis</span>
+    <button class="ana-save" id="ana-close">Save</button>
+  </div>
+  <div class="ana-team-row">
+    <span class="ana-team-label">Attacking team</span>
+    <select class="ana-select" id="ana-atk-team" style="flex:1">
+      <option value="0">Arsenal</option>
+      <option value="1">Chelsea</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Passing Triangles</span><span class="ana-feat-sub">3-man combos beating the defensive shape</span></div>
+    <select class="ana-select" id="ana-triangles">
+      <option value="off">Off</option>
+      <option value="top3">Top 3</option>
+      <option value="top5">Top 5</option>
+      <option value="all">All valid</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Passing Lanes</span><span class="ana-feat-sub">Open channels through the opposition</span></div>
+    <select class="ana-select" id="ana-lanes">
+      <option value="off">Off</option>
+      <option value="fwd">Forward only</option>
+      <option value="all">All angles</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Attacking Overload</span><span class="ana-feat-sub">Attackers outnumbering defenders locally</span></div>
+    <select class="ana-select" id="ana-overload">
+      <option value="off">Off</option>
+      <option value="on">Show area</option>
+    </select>
+  </div>
+  <div class="ana-feature-row">
+    <div><span class="ana-feat-label">Auto Overload Alert</span><span class="ana-feat-sub">Toast whenever an overload exists</span></div>
+    <select class="ana-select" id="ana-toast">
+      <option value="off">Off</option>
+      <option value="on">Enabled</option>
+    </select>
+  </div>
+</div>
+
+<div class="ai-panel" id="ai-panel">
+  <div class="ai-panel-head" id="ai-panel-head">
+    <span class="ai-panel-title">🤖 AI Tactics Assistant</span>
+    <button class="ai-close" id="ai-close">Close</button>
+  </div>
+  <div class="ai-body">
+    <div class="ai-row">
+      <span class="ai-label">Attacking team</span>
+      <select class="ana-select" id="ai-atk-team" style="flex:1">
+        <option value="0">Arsenal</option>
+        <option value="1">Chelsea</option>
+      </select>
+    </div>
+    <div class="ai-hint">Drag players / ball on the pitch to set up a scenario, then ask a question. The answer will be animated in the pattern player.</div>
+    <textarea id="ai-question" placeholder="e.g. What if the pivot (DM) stayed deep instead of advancing? Show the passing options from here."></textarea>
+    <div class="ai-examples">
+      <div class="ai-example" data-q="What passing combinations are available right now from the ball carrier?">Passing options from the ball carrier</div>
+      <div class="ai-example" data-q="What if the DM (pivot) stayed deep instead of joining the attack?">What if the pivot stayed deep?</div>
+      <div class="ai-example" data-q="What is the fastest way to exploit the space in behind the defensive line from this position?">Fastest way in behind the defense</div>
+    </div>
+    <button class="ai-ask-btn" id="ai-ask-btn">Ask &amp; Animate</button>
+    <div class="ai-status" id="ai-status"></div>
+  </div>
+</div>
+
+<!-- TACTICAL ANIMATION OVERLAY -->
+<div id="att-overlay">
+  <div id="att-anim-wrap">
+    <canvas id="att-anim-canvas"></canvas>
+    <button id="att-close-btn">Close</button>
+  </div>
+  <div id="att-controls">
+    <div id="att-patname"></div>
+    <div id="att-ctrl-row">
+      <button class="att-cbtn" id="att-prev">Previous Pattern</button>
+      <button class="att-cbtn" id="att-restart">Restart</button>
+      <button class="att-cbtn primary" id="att-playpause">Pause Animation</button>
+      <button class="att-cbtn" id="att-next">Next Pattern</button>
+      <span class="att-spd-label">Playback Speed:</span>
+      <button class="att-spd-btn" id="att-spd-0.5">Slow</button>
+      <button class="att-spd-btn att-spd-active" id="att-spd-1">Normal</button>
+      <button class="att-spd-btn" id="att-spd-2">Fast</button>
+    </div>
+  </div>
+  <div id="att-anim-caption">4-3-3 Central Attacking Patterns &mdash; Click a pattern button to switch &mdash; Press Esc to close</div>
+</div>
+
+<!-- TECHNIQUE ANALYSIS OVERLAY -->
+<div id="tech-overlay">
+  <div id="tech-topbar">
+    <span id="tech-title">🎥 Technique Analysis</span>
+    <select class="tech-select" id="tech-type">
+      <option value="shooting">Shooting</option>
+      <option value="passing">Passing</option>
+      <option value="dribbling">Dribbling</option>
+    </select>
+    <label class="tech-upload-btn" for="tech-file">Upload Clip</label>
+    <input type="file" id="tech-file" accept="video/*" hidden>
+    <button class="tech-btn" id="tech-webcam-btn">Use Webcam</button>
+    <button id="tech-close-btn">Close</button>
+  </div>
+  <div id="tech-main">
+    <div id="tech-video-wrap">
+      <div id="tech-empty-hint">Upload a short clip (2–6s) of a shot, pass, or dribble<br>— or use your webcam — to begin the breakdown.</div>
+      <video id="tech-video" playsinline muted></video>
+      <canvas id="tech-skeleton-canvas"></canvas>
+    </div>
+    <div id="tech-side-panel">
+      <div class="tech-box">
+        <div class="tech-box-title">Live Joint Readouts</div>
+        <div id="tech-readouts">—</div>
+      </div>
+      <div class="tech-box">
+        <div class="tech-box-title">AI Coaching Feedback</div>
+        <button class="tech-btn" id="tech-analyze-btn" disabled style="width:100%;margin-bottom:6px">Analyze Technique (AI)</button>
+        <div id="tech-status"></div>
+        <div id="tech-feedback"></div>
+      </div>
+    </div>
+  </div>
+  <div id="tech-timeline-wrap">
+    <div id="tech-timeline"></div>
+    <div id="tech-transport">
+      <button class="tech-btn" id="tech-play" disabled>Play</button>
+      <button class="tech-btn" id="tech-step-back" disabled>◀ Frame</button>
+      <button class="tech-btn" id="tech-step-fwd" disabled>Frame ▶</button>
+      <span id="tech-time">0.00s / 0.00s</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="ana-toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-body" id="toast-body"></div>
+</div>
+
+<!-- ── Slide-out league / team drawer ── -->
+<div id="drawer-backdrop"></div>
+<div id="team-drawer">
+  <div class="drawer-head">
+    <span class="drawer-title">Select Match Teams</span>
+    <button class="drawer-close" id="drawer-close-btn">Close</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-side" data-side="home">
+      <div class="drawer-side-title"><span class="drawer-side-dot" style="background:#ef5555"></span>Home Team</div>
+      <div class="drawer-picked" id="drawer-picked-home" style="display:none">
+        <img id="drawer-logo-home" alt="">
+        <span id="drawer-name-home"></span>
+        <button class="team-change-btn" id="drawer-change-home" title="Pick a different team">&times;</button>
+      </div>
+      <div class="drawer-pick-ui" id="drawer-pick-ui-home">
+        <select class="drawer-league-select" id="drawer-league-home">
+          <option value="">Choose a league or national competition&hellip;</option>
+        </select>
+        <input class="drawer-team-search" id="drawer-search-home" placeholder="&hellip;or search any team by name" autocomplete="off">
+        <div class="drawer-team-list" id="drawer-team-list-home">
+          <div class="drawer-list-empty">Pick a league above, or search by name.</div>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-side" data-side="away">
+      <div class="drawer-side-title"><span class="drawer-side-dot" style="background:#5599ee"></span>Away Team</div>
+      <div class="drawer-picked" id="drawer-picked-away" style="display:none">
+        <img id="drawer-logo-away" alt="">
+        <span id="drawer-name-away"></span>
+        <button class="team-change-btn" id="drawer-change-away" title="Pick a different team">&times;</button>
+      </div>
+      <div class="drawer-pick-ui" id="drawer-pick-ui-away">
+        <select class="drawer-league-select" id="drawer-league-away">
+          <option value="">Choose a league or national competition&hellip;</option>
+        </select>
+        <input class="drawer-team-search" id="drawer-search-away" placeholder="&hellip;or search any team by name" autocomplete="off">
+        <div class="drawer-team-list" id="drawer-team-list-away">
+          <div class="drawer-list-empty">Pick a league above, or search by name.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <div class="drawer-status" id="drawer-status"></div>
+    <button class="drawer-continue-btn" id="drawer-continue-btn" disabled>Continue to Board</button>
+    <div class="drawer-usage" id="drawer-usage"></div>
+  </div>
+</div>
+
+<!-- Component scripts -->
+<script src="team-picker.js"></script>
+<script src="positional-analysis.js"></script>
+<script src="attacking-patterns.js"></script>
+<script src="defensive-patterns.js"></script>
+<script src="technique-analysis.js"></script>
+
+<!-- Animation engine + nav wiring -->
+<script>
+(function(){
+'use strict';
+const FW=840,FH=540,PAD=28,PW=784,PH=484;
+function gx(n){return PAD+n*PW;} function gy(n){return PAD+n*PH;}
+
+const ATK_LBL=['GK','LB','LCB','RCB','RB','DM','LCM','RCM','LW','ST','RW'];
+const DEF_LBL=['GK','LB','LCB','RCB','RB','LM','LCM','RCM','RM','LS','RS'];
+
+let PATTERNS=PATTERNS_CENTRAL;
+
+// ─── Engine ───────────────────────────────────────────────────────────────────
+const cv=document.getElementById('att-anim-canvas');
+const c=cv.getContext('2d');
+
+let curPat=0, speed=1.0, running=false, paused=false;
+let animTime=0, lastTs=null, lastRaf=null;
+
+function eio(t){return t<0.5?2*t*t:-1+(4-2*t)*t;}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function getState(pat,time){
+  const kf=pat.keyframes;
+  const ct=Math.min(time,kf[kf.length-1].t);
+  let k0=kf[0],k1=kf[kf.length-1];
+  for(let i=0;i<kf.length-1;i++){
+    if(ct>=kf[i].t&&ct<=kf[i+1].t){k0=kf[i];k1=kf[i+1];break;}
+  }
+  const dt=k1.t-k0.t;
+  const tt=eio(dt>0?Math.max(0,Math.min(1,(ct-k0.t)/dt)):1);
+  return{
+    atk:k0.atk.map((p,i)=>[lerp(p[0],k1.atk[i][0],tt),lerp(p[1],k1.atk[i][1],tt)]),
+    def:k0.def.map((p,i)=>[lerp(p[0],k1.def[i][0],tt),lerp(p[1],k1.def[i][1],tt)]),
+    ball:[lerp(k0.ball[0],k1.ball[0],tt),lerp(k0.ball[1],k1.ball[1],tt)],
+  };
+}
+
+function phaseFor(pat,t){
+  const ph=pat.phases;
+  for(let i=ph.length-1;i>=0;i--) if(t>=ph[i].t) return ph[i];
+  return ph[0];
+}
+
+function drawArrow2(x1,y1,x2,y2,col,dashed,sz=9){
+  const dx=x2-x1,dy=y2-y1;
+  if(Math.hypot(dx,dy)<5) return;
+  c.save();
+  c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2.4;
+  if(dashed) c.setLineDash([8,6]);
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  c.setLineDash([]);
+  const a=Math.atan2(dy,dx);
+  c.beginPath();
+  c.moveTo(x2,y2);
+  c.lineTo(x2-sz*Math.cos(a-.42),y2-sz*Math.sin(a-.42));
+  c.lineTo(x2-sz*.4*Math.cos(a),y2-sz*.4*Math.sin(a));
+  c.lineTo(x2-sz*Math.cos(a+.42),y2-sz*Math.sin(a+.42));
+  c.closePath();c.fill();
+  c.restore();
+}
+
+function drawPlayer2(nx,ny,label,isAtk,hasBall,isHighlighted){
+  const R=12,cx=gx(nx),cy=gy(ny);
+  c.fillStyle='rgba(0,0,0,.45)';
+  c.beginPath();c.ellipse(cx+2,cy+3,R+1,R*.42,0,0,Math.PI*2);c.fill();
+  if(hasBall){
+    c.fillStyle='rgba(255,255,180,.22)';
+    c.beginPath();c.arc(cx,cy,R+11,0,Math.PI*2);c.fill();
+    c.save();c.strokeStyle='rgba(255,255,100,.5)';c.lineWidth=1.5;
+    c.beginPath();c.arc(cx,cy,R+11,0,Math.PI*2);c.stroke();c.restore();
+  }
+  if(isHighlighted&&!hasBall){
+    c.save();c.strokeStyle='rgba(0,255,160,.8)';c.lineWidth=2;
+    c.beginPath();c.arc(cx,cy,R+7,0,Math.PI*2);c.stroke();c.restore();
+  }
+  const isGK=label==='GK';
+  if(isAtk){
+    c.fillStyle=isGK?'#a09000':'#1a5a90';
+    c.beginPath();c.arc(cx,cy,R+2,0,Math.PI*2);c.fill();
+    c.fillStyle=isGK?'#f7e300':'#3b9ae1';
+    c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fill();
+  } else {
+    c.fillStyle=isGK?'#555':'#6a1010';
+    c.beginPath();c.arc(cx,cy,R+2,0,Math.PI*2);c.fill();
+    c.fillStyle=isGK?'#888':'#c03030';
+    c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.fill();
+  }
+  c.fillStyle='#fff';c.font='bold 7.5px Arial';
+  c.textAlign='center';c.textBaseline='middle';
+  c.fillText(label,cx,cy);
+}
+
+function drawBall2(nx,ny){
+  const bx=gx(nx),by=gy(ny);
+  c.fillStyle='rgba(0,0,0,.4)';
+  c.beginPath();c.ellipse(bx+2,by+4,7,3.5,0,0,Math.PI*2);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(bx,by,6,0,Math.PI*2);c.fill();
+  c.strokeStyle='#333';c.lineWidth=1;c.stroke();
+  c.strokeStyle='#aaa';c.lineWidth=.7;
+  c.beginPath();c.moveTo(bx-3,by-4);c.lineTo(bx+3,by+4);c.stroke();
+  c.beginPath();c.moveTo(bx+3,by-4);c.lineTo(bx-3,by+4);c.stroke();
+}
+
+function drawPitch3(){
+  c.fillStyle='#0d2a10';c.fillRect(0,0,FW,FH);
+  for(let i=0;i<10;i++){
+    c.fillStyle=i%2===0?'#1a5e25':'#1e6b2b';
+    c.fillRect(PAD+i*PW/10,PAD,PW/10,PH);
+  }
+  c.fillStyle='rgba(100,150,255,0.04)';
+  c.fillRect(PAD+PW*0.5,PAD+PH*0.17,PW*0.5,PH*0.17);
+  c.fillRect(PAD+PW*0.5,PAD+PH*0.66,PW*0.5,PH*0.17);
+  c.fillStyle='rgba(255,255,255,0.016)';
+  c.fillRect(PAD+PW*0.5,PAD+PH*0.34,PW*0.5,PH*0.32);
+
+  c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.5;
+  c.strokeRect(PAD,PAD,PW,PH);
+  c.beginPath();c.moveTo(FW/2,PAD);c.lineTo(FW/2,PAD+PH);c.stroke();
+  const cR=PH*.115;
+  c.beginPath();c.arc(FW/2,FH/2,cR,0,Math.PI*2);c.stroke();
+  c.fillStyle='rgba(255,255,255,.8)';
+  c.beginPath();c.arc(FW/2,FH/2,3,0,Math.PI*2);c.fill();
+  const pbW=PW*.155,pbH=PH*.54,pbY=(FH-pbH)/2;
+  c.strokeRect(PAD,pbY,pbW,pbH);c.strokeRect(PAD+PW-pbW,pbY,pbW,pbH);
+  const gbW=PW*.055,gbH=PH*.28,gbY=(FH-gbH)/2;
+  c.strokeRect(PAD,gbY,gbW,gbH);c.strokeRect(PAD+PW-gbW,gbY,gbW,gbH);
+  const gH=PH*.16,gW=11,gY=(FH-gH)/2;
+  c.fillStyle='rgba(255,255,255,.18)';
+  c.fillRect(PAD-gW,gY,gW,gH);c.fillRect(PAD+PW,gY,gW,gH);
+  c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1;
+  c.strokeRect(PAD-gW,gY,gW,gH);c.strokeRect(PAD+PW,gY,gW,gH);
+  c.fillStyle='rgba(255,255,255,.8)';
+  [[PAD+PW*.11,FH/2],[PAD+PW*.89,FH/2]].forEach(([x,y])=>{
+    c.beginPath();c.arc(x,y,2.5,0,Math.PI*2);c.fill();
+  });
+  c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.5;
+  c.beginPath();c.arc(PAD+PW*.11,FH/2,cR*.62,-.85,.85);c.stroke();
+  c.beginPath();c.arc(PAD+PW*.89,FH/2,cR*.62,Math.PI-.85,Math.PI+.85);c.stroke();
+  const cr=10;
+  [[PAD,PAD,0,Math.PI/2],[PAD+PW,PAD,Math.PI/2,Math.PI],
+   [PAD,PAD+PH,-Math.PI/2,0],[PAD+PW,PAD+PH,Math.PI,-Math.PI/2]]
+  .forEach(([x,y,a1,a2])=>{c.beginPath();c.arc(x,y,cr,a1,a2);c.stroke();});
+}
+
+function drawFrame2(at){
+  const pat=PATTERNS[curPat];
+  const s=getState(pat,at);
+  const w=cv.width,h=cv.height;
+  c.save();c.scale(w/FW,h/FH);
+
+  drawPitch3();
+
+  pat.passes.forEach(p=>{
+    if(at<p.t0||at>p.t1) return;
+    if(p.fi===p.ti) return;
+    const prog=(at-p.t0)/(p.t1-p.t0);
+    c.globalAlpha=0.90*(1-prog*0.50);
+    const src=s.atk[p.fi];
+    const dstS=getState(pat,p.t1);
+    drawArrow2(gx(src[0]),gy(src[1]),gx(dstS.atk[p.ti][0]),gy(dstS.atk[p.ti][1]),p.col,true,10);
+    c.globalAlpha=1;
+  });
+
+  pat.runs.forEach(r=>{
+    if(at<r.t0||at>r.t1) return;
+    const prog=(at-r.t0)/(r.t1-r.t0);
+    const alpha=0.82*Math.sin(prog*Math.PI);
+    c.globalAlpha=alpha;
+    const cur=s.atk[r.pi];
+    const dstS=getState(pat,r.t1);
+    const dst=dstS.atk[r.pi];
+    if(Math.hypot(dst[0]-cur[0],dst[1]-cur[1])>=0.018)
+      drawArrow2(gx(cur[0]),gy(cur[1]),gx(dst[0]),gy(dst[1]),r.col,false,11);
+    c.globalAlpha=1;
+  });
+
+  let ballIdx=-1,bestD=999;
+  s.atk.forEach((pos,i)=>{
+    const d=Math.hypot(pos[0]-s.ball[0],pos[1]-s.ball[1]);
+    if(d<bestD){bestD=d;ballIdx=i;}
+  });
+  let hlIdx=-1;
+  pat.passes.forEach(p=>{if(at>=p.t0&&at<=p.t1) hlIdx=p.ti;});
+
+  s.def.forEach((pos,i)=>drawPlayer2(pos[0],pos[1],DEF_LBL[i],false,false,false));
+  s.atk.forEach((pos,i)=>drawPlayer2(pos[0],pos[1],ATK_LBL[i],true,i===ballIdx,i===hlIdx&&i!==ballIdx));
+  drawBall2(s.ball[0],s.ball[1]);
+
+  const ph=phaseFor(pat,at);
+  const swid=Math.max(70,ph.step.length*8.5+18);
+  c.fillStyle='rgba(0,8,24,.85)';
+  c.beginPath();c.roundRect(PAD,6,swid,22,5);c.fill();
+  c.fillStyle='#7ab8f0';c.font='bold 11px "Segoe UI",Arial';
+  c.textAlign='left';c.textBaseline='middle';
+  c.fillText(ph.step,PAD+8,17);
+
+  const lwid=Math.max(120,ph.label.length*7+18);
+  c.fillStyle='rgba(0,8,24,.78)';
+  c.beginPath();c.roundRect(PAD,30,lwid,20,5);c.fill();
+  c.fillStyle='rgba(255,255,255,.78)';c.font='10px "Segoe UI",Arial';
+  c.textBaseline='middle';
+  c.fillText(ph.label,PAD+8,40);
+
+  const owid=Math.max(160,pat.objective.length*6.8+24);
+  c.fillStyle='rgba(0,8,24,.75)';
+  c.beginPath();c.roundRect((FW-owid)/2,FH-PAD-22,owid,20,5);c.fill();
+  c.fillStyle='rgba(0,230,140,.90)';c.font='bold 10px "Segoe UI",Arial';
+  c.textAlign='center';c.textBaseline='middle';
+  c.fillText(pat.objective,FW/2,FH-PAD-12);
+
+  const frozen=at>=pat.freeze;
+  c.fillStyle='rgba(0,8,24,.65)';
+  c.beginPath();c.roundRect(FW-PAD-62,6,56,22,5);c.fill();
+  c.fillStyle=frozen?'rgba(255,215,0,.7)':'rgba(255,255,255,.6)';
+  c.font='10px Arial';c.textAlign='right';c.textBaseline='middle';
+  c.fillText(frozen?'Restarting...':at.toFixed(1)+'s',FW-PAD-8,17);
+
+  c.fillStyle='rgba(0,8,24,.55)';
+  c.beginPath();c.roundRect(FW-PAD-62,30,56,20,5);c.fill();
+  c.fillStyle='rgba(255,215,0,.80)';c.font='bold 9px Arial';
+  c.textBaseline='middle';
+  c.fillText(`${curPat+1} / ${PATTERNS.length}`,FW-PAD-8,40);
+
+  c.restore();
+}
+
+// ─── Animation loop ───────────────────────────────────────────────────────────
+function rafLoop(ts){
+  if(!running) return;
+  if(!lastTs) lastTs=ts;
+  const delta=(ts-lastTs)/1000*speed;
+  lastTs=ts;
+  const pat=PATTERNS[curPat];
+  if(!paused){
+    animTime+=delta;
+    if(animTime>=pat.total) animTime=0;
+  }
+  drawFrame2(Math.min(animTime,pat.freeze+0.1));
+  lastRaf=requestAnimationFrame(rafLoop);
+}
+
+function startLoop(){
+  if(lastRaf){cancelAnimationFrame(lastRaf);lastRaf=null;}
+  lastTs=null;
+  lastRaf=requestAnimationFrame(rafLoop);
+}
+
+// ─── Canvas sizing ────────────────────────────────────────────────────────────
+function sizeCanvas2(){
+  const mw=window.innerWidth*0.96,mh=(window.innerHeight-120)*0.84;
+  const a=FW/FH;let w=mw,h=w/a;
+  if(h>mh){h=mh;w=h*a;}
+  cv.width=Math.round(w);cv.height=Math.round(h);
+  cv.style.width=cv.width+'px';cv.style.height=cv.height+'px';
+}
+
+// ─── Control UI ───────────────────────────────────────────────────────────────
+function updateUI(){
+  const pp=document.getElementById('att-playpause');
+  if(pp) pp.textContent=paused?'Resume Animation':'Pause Animation';
+  const pn=document.getElementById('att-patname');
+  if(pn){
+    const raw=PATTERNS[curPat].name;
+    const sub=raw.replace(/^Pattern\s*\d+\s*[–—-]+\s*/i,'');
+    pn.textContent='Pattern '+(curPat+1)+' of '+PATTERNS.length+' — '+sub;
+  }
+  [0.5,1,2].forEach(s=>{
+    const b=document.getElementById('att-spd-'+s);
+    if(b) b.classList.toggle('att-spd-active',speed===s);
+  });
+}
+
+// ─── Open / close ─────────────────────────────────────────────────────────────
+const overlay2=document.getElementById('att-overlay');
+
+function openAnim2(){
+  sizeCanvas2();
+  overlay2.classList.add('open');
+  running=true;paused=false;animTime=0;
+  startLoop();updateUI();
+}
+function closeAnim2(){
+  running=false;paused=false;
+  overlay2.classList.remove('open');
+  if(lastRaf){cancelAnimationFrame(lastRaf);lastRaf=null;}
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-analysis').classList.add('active');
+}
+
+// ─── Event wiring ─────────────────────────────────────────────────────────────
+document.getElementById('att-close-btn').addEventListener('click',closeAnim2);
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closeAnim2();});
+window.addEventListener('resize',()=>{if(running) sizeCanvas2();});
+
+document.getElementById('nav-central-atk').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-central-atk').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_CENTRAL;
+  document.getElementById('att-anim-caption').textContent='4-3-3 Central Attacking Patterns — Click a pattern button to switch — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+document.getElementById('nav-crossing-atk').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-crossing-atk').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_CROSSING;
+  document.getElementById('att-anim-caption').textContent='4-3-3 Combination Crossing Attack (Right Side) — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+document.getElementById('nav-possession-atk').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-possession-atk').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_POSSESSION;
+  document.getElementById('att-anim-caption').textContent='4-3-3 Possession Build-up — 9 Tactical Phases — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+document.getElementById('nav-highpress-def').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-subitem').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-highpress-def').classList.add('active');
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  PATTERNS=PATTERNS_HIGHPRESS;
+  document.getElementById('att-anim-caption').textContent='4-3-3 High Press — Press, Bypass, Win — Press Esc to close';
+  curPat=0;openAnim2();
+});
+
+// ─── Landing page (Soccer OS) ───────────────────────────────────────────────────
+// Attacking/Defensive Patterns use only generic role labels (ATK_LBL/DEF_LBL),
+// never real squads, so those two tiles jump straight into the scripted
+// animation overlay — no team pick required. Positional Analysis and the AI
+// Tactics Assistant both operate on the real draggable pitch, so those two
+// require picking a home + away team via the slide-out drawer first
+// (see team-picker.js / window.openTeamDrawer).
+const ATK_PATTERN_SETS={central:PATTERNS_CENTRAL,crossing:PATTERNS_CROSSING,possession:PATTERNS_POSSESSION};
+const ATK_CAPTIONS={
+  central:'4-3-3 Central Attacking Patterns — Click a pattern button to switch — Press Esc to close',
+  crossing:'4-3-3 Combination Crossing Attack (Right Side) — Press Esc to close',
+  possession:'4-3-3 Possession Build-up — 9 Tactical Phases — Press Esc to close',
+};
+function openAttackingFromLanding(kind){
+  PATTERNS=ATK_PATTERN_SETS[kind]||PATTERNS_CENTRAL;
+  document.getElementById('att-anim-caption').textContent=ATK_CAPTIONS[kind]||ATK_CAPTIONS.central;
+  curPat=0;openAnim2();
+}
+function openDefensiveFromLanding(){
+  PATTERNS=PATTERNS_HIGHPRESS;
+  document.getElementById('att-anim-caption').textContent='4-3-3 High Press — Press, Bypass, Win — Press Esc to close';
+  curPat=0;openAnim2();
+}
+
+document.getElementById('ls-tile-attacking').addEventListener('click',e=>{
+  const btn=e.target.closest('.ls-tile-subbtn');
+  openAttackingFromLanding(btn?btn.dataset.pat:'central');
+});
+document.getElementById('ls-tile-defensive').addEventListener('click',()=>openDefensiveFromLanding());
+document.getElementById('ls-tile-positional').addEventListener('click',()=>window.openTeamDrawer('positional'));
+document.getElementById('ls-tile-ai').addEventListener('click',()=>window.openTeamDrawer('ai'));
+
+document.getElementById('board-back-btn').addEventListener('click',()=>{
+  document.body.classList.remove('view-board');
+  document.body.classList.add('view-landing');
+});
+
+document.getElementById('att-playpause').addEventListener('click',()=>{
+  paused=!paused;lastTs=null;updateUI();
+});
+document.getElementById('att-restart').addEventListener('click',()=>{
+  animTime=0;lastTs=null;paused=false;updateUI();
+});
+document.getElementById('att-prev').addEventListener('click',()=>{
+  curPat=(curPat-1+PATTERNS.length)%PATTERNS.length;
+  animTime=0;lastTs=null;paused=false;updateUI();
+});
+document.getElementById('att-next').addEventListener('click',()=>{
+  curPat=(curPat+1)%PATTERNS.length;
+  animTime=0;lastTs=null;paused=false;updateUI();
+});
+[0.5,1,2].forEach(s=>{
+  document.getElementById('att-spd-'+s).addEventListener('click',()=>{
+    speed=s;lastTs=null;updateUI();
+  });
+});
+
+// ─── AI Tactics Assistant ──────────────────────────────────────────────────────
+const AI_API_BASE=window.location.origin.startsWith('file')?'http://localhost:8000':'';
+const aiPanel=document.getElementById('ai-panel');
+const aiPanelHead=document.getElementById('ai-panel-head');
+const aiStatus=document.getElementById('ai-status');
+const aiAskBtn=document.getElementById('ai-ask-btn');
+
+function toggleAiPanel(force){
+  const open=(force!==undefined)?force:!aiPanel.classList.contains('open');
+  aiPanel.classList.toggle('open',open);
+  const si=document.getElementById('nav-show-ai-panel');
+  if(si) si.classList.toggle('active',open);
+  if(open&&!window.teamsReady) setAiStatus('Pick a home and away team at the top of the page first.',true);
+}
+document.getElementById('nav-show-ai-panel').addEventListener('click',()=>toggleAiPanel());
+document.getElementById('nav-ai').addEventListener('click',()=>{
+  document.querySelectorAll('.tsb-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-ai').classList.add('active');
+  toggleAiPanel(true);
+});
+document.getElementById('ai-close').addEventListener('click',()=>toggleAiPanel(false));
+
+let aiPanelDrag=null;
+aiPanelHead.addEventListener('mousedown',e=>{
+  if(e.target.id==='ai-close') return;
+  const rect=aiPanel.getBoundingClientRect();
+  aiPanel.style.right='auto';
+  aiPanel.style.left=rect.left+'px';
+  aiPanel.style.top=rect.top+'px';
+  aiPanelDrag={offX:e.clientX-rect.left,offY:e.clientY-rect.top};
+  e.stopPropagation();e.preventDefault();
+});
+document.addEventListener('mousemove',e=>{
+  if(!aiPanelDrag) return;
+  aiPanel.style.left=Math.max(4,Math.min(window.innerWidth-aiPanel.offsetWidth-4,e.clientX-aiPanelDrag.offX))+'px';
+  aiPanel.style.top=Math.max(4,Math.min(window.innerHeight-aiPanel.offsetHeight-4,e.clientY-aiPanelDrag.offY))+'px';
+});
+document.addEventListener('mouseup',()=>{aiPanelDrag=null;});
+
+document.querySelectorAll('.ai-example').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.getElementById('ai-question').value=el.dataset.q;
+  });
+});
+
+function setAiStatus(msg,isError){
+  aiStatus.textContent=msg;
+  aiStatus.classList.toggle('error',!!isError);
+}
+
+async function askAi(){
+  if(!window.teamsReady){
+    setAiStatus('Pick a home and away team at the top of the page first.',true); return;
+  }
+  const question=document.getElementById('ai-question').value.trim();
+  if(!question){ setAiStatus('Type a question first.',true); return; }
+  if(typeof window.getSnapshotForAI!=='function'){
+    setAiStatus('Board not ready yet.',true); return;
+  }
+  const atkTeam=parseInt(document.getElementById('ai-atk-team').value);
+  const snap=window.getSnapshotForAI(atkTeam);
+
+  aiAskBtn.disabled=true;
+  setAiStatus('Thinking (qwen3:8b via Ollama)... local inference can take several minutes, please be patient.');
+
+  try{
+    const res=await fetch(AI_API_BASE+'/api/ask',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        question,
+        atk:snap.atk, def:snap.def, ball:snap.ball,
+        atk_formation:snap.atk_formation, def_formation:snap.def_formation,
+        atk_team_name:snap.atk_team_name, def_team_name:snap.def_team_name,
+      }),
+    });
+    if(!res.ok){
+      const errBody=await res.text();
+      throw new Error(`${res.status}: ${errBody.slice(0,200)}`);
+    }
+    const pattern=await res.json();
+    PATTERNS=[pattern];
+    document.getElementById('att-anim-caption').textContent=
+      'AI Tactical Projection ("'+question.slice(0,60)+(question.length>60?'…':'')+'") — Press Esc to close';
+    curPat=0;
+    setAiStatus('');
+    toggleAiPanel(false);
+    openAnim2();
+  }catch(err){
+    console.error(err);
+    setAiStatus('Failed: '+err.message,true);
+  }finally{
+    aiAskBtn.disabled=false;
+  }
+}
+aiAskBtn.addEventListener('click',askAi);
+document.getElementById('ai-question').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) askAi();
+});
+
+})();
+</script>
+</body>
+</html>
